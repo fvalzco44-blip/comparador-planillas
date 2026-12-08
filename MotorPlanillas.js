@@ -1849,7 +1849,17 @@
   function renderDetalle() {
     var el = $('detalle');
     var p = PLANILLAS[SEL];
-    if (!p) { el.innerHTML = '<div class="vacio">No hay planillas cargadas.</div>'; return; }
+    if (!p) {
+      // En la versión web el primer paso es traer el día: se ofrece ahí mismo.
+      var enWeb = location.protocol !== 'file:' && $('btnTraerDia');
+      el.innerHTML = '<div class="vacio"><strong>Todavía no hay planillas cargadas</strong>' +
+        (enWeb
+          ? '<p>Traé las planillas del día para empezar a comparar.</p><button type="button" class="btn-primario" data-accion="traer">Traer planillas del día</button>'
+          : '<p>Elegí una fecha en el selector de arriba o usá <b>Cambiar fecha</b>.</p>') + '</div>';
+      var bTraer = el.querySelector('[data-accion="traer"]');
+      if (bTraer) { bTraer.addEventListener('click', abrirTraerDia); }
+      return;
+    }
     var filasBase = filasDe(SEL);
     var filas = filtroEst ? filasBase.filter(function (d) {
       // Los productos que sólo están en Odoo se mantienen siempre visibles,
@@ -2408,6 +2418,7 @@
     if (!clave) { estado('traerEstado', 'Escribí la clave de acceso.', true); return; }
     try { localStorage.setItem(CLAVE_KEY, clave); } catch (e) { }
     btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     var traidas = [], avisos = [];
     try {
       for (var i = 0; i < fechas.length; i++) {
@@ -2428,10 +2439,12 @@
     } catch (e) {
       estado('traerEstado', 'Error: ' + (e && e.message ? e.message : e), true);
       btn.disabled = false;
+      btn.removeAttribute('aria-busy');
       if (!traidas.length) { return; }
       avisos.push('Se cortó antes de terminar: ' + (e && e.message ? e.message : e));
     }
     btn.disabled = false;
+    btn.removeAttribute('aria-busy');
     if (!traidas.length) {
       estado('traerEstado', 'No hay planillas en ese rango.' + (avisos.length ? '\n' + avisos.join('\n') : ''), true);
       return;
@@ -2681,6 +2694,14 @@
       });
     }
 
+
+    // "DIARIO completo" sólo sirve si el archivo existe junto a la app: en la web se oculta si no está.
+    var enlaceDiario = $('btnDiarioCompleto');
+    if (enlaceDiario && /^https?:$/.test(location.protocol)) {
+      fetch(enlaceDiario.getAttribute('href'), { method: 'HEAD' })
+        .then(function (r) { if (!r.ok) { enlaceDiario.hidden = true; } })
+        .catch(function () { enlaceDiario.hidden = true; });
+    }
 
     var btnTraerDia = $('btnTraerDia');
     if (btnTraerDia) {

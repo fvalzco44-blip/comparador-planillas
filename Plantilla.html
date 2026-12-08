@@ -22,6 +22,7 @@
     --bg:#f3f5f8; --panel:#ffffff; --line:#dce2ea; --txt:#1c2733; --suave:#65707d;
     --azul:#0b6bcb; --azul-osc:#12314f; --rojo:#c0392b; --ambar:#a9741a; --verde:#1e7b3c;
     --cant:#c0392b; --uni:#a9741a; --desc:#0b6bcb;
+    --foco:#5aa2f0; --ease-out:cubic-bezier(0.23,1,0.32,1);
   }
   *{box-sizing:border-box}
   html,body{height:100%}
@@ -34,16 +35,19 @@
   .fila-sup{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .marca h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
   .marca p{margin:2px 0 0;font-size:11px;color:#b9c8d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}
-  .acciones{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .acciones{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:0}
+  .filtros,.botones{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .botones .sep{width:1px;height:18px;background:rgba(255,255,255,.18);margin:0 4px}
   .acciones input,.acciones select{
     background:#fff;border:1px solid #b9c8d8;border-radius:6px;padding:6px 8px;font-size:12px;color:#1c2733;
   }
   .acciones input{width:210px}
-  .acciones button{
-    background:#1f4d78;color:#fff;border:1px solid #3a6a97;border-radius:6px;
-    padding:6px 10px;font-size:12px;cursor:pointer;
+  /* Botones del encabezado: secundarios discretos, uno solo principal. */
+  .acciones button,.acciones .btn-enlace{
+    background:rgba(255,255,255,.07);color:#dbe6f2;border:1px solid rgba(255,255,255,.16);border-radius:6px;
+    padding:6px 10px;font:inherit;font-size:12px;line-height:1.2;cursor:pointer;text-decoration:none;white-space:nowrap;
   }
-  .acciones button:hover{background:#2a5f8f}
+  .acciones #btnTraerDia{background:#1f74d0;border-color:#4b93e3;color:#fff;font-weight:600}
   #chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .chip{
     display:inline-flex;align-items:center;gap:4px;background:#eef2f7;color:#33475b;
@@ -263,8 +267,6 @@
   html[data-tema="oscuro"] .marca p{color:#8fa3b8}
   html[data-tema="oscuro"] .acciones input,
   html[data-tema="oscuro"] .acciones select{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
-  html[data-tema="oscuro"] .acciones button{background:#22527f;border-color:#3d76a8;color:#fff}
-  html[data-tema="oscuro"] .acciones button:hover{background:#2c6398}
   html[data-tema="oscuro"] #btnAprendidas .n{background:#3f6f9e}
   html[data-tema="oscuro"] #btnAprendidas.con-reglas{background:#6b3f86;border-color:#8d5aa8}
   html[data-tema="oscuro"] #btnAprendidas.con-reglas:hover{background:#7d4a9b}
@@ -434,7 +436,7 @@
   html[data-tema="oscuro"] #pedidoTexto{background:#1e2731;border-color:var(--line);color:#c3cfdb}
   html[data-tema="oscuro"] .pedir-ayuda{color:#9aa7b4}
   /* selector de fecha siempre visible */
-  .fecha-rapida{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#4a5a6b;text-transform:uppercase;letter-spacing:.3px}
+  .fecha-rapida{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#b9c8d8;text-transform:uppercase;letter-spacing:.3px}
   .fecha-rapida select{background:#fff;border:1px solid #b9c8d8;border-radius:6px;padding:6px 8px;font-size:12px;color:#1c2733;font-family:inherit;max-width:190px}
   html[data-tema="oscuro"] .fecha-rapida{color:#9aa7b4}
   html[data-tema="oscuro"] .fecha-rapida select{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
@@ -474,6 +476,87 @@
   html[data-tema="oscuro"] #barraEstablecimiento label{color:#9aa7b4}
   html[data-tema="oscuro"] #barraEstablecimiento input,
   html[data-tema="oscuro"] #barraEstablecimiento button{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+  /* ---------- Pulido de interacción ---------- */
+  /* Todo botón responde al clic: se hunde apenas y vuelve rápido. */
+  button:not(.item),.btn-enlace{transition:background-color .12s ease,border-color .12s ease,color .12s ease,transform .12s var(--ease-out)}
+  button:not(.item):active:not(:disabled),.btn-enlace:active{transform:scale(.97)}
+  /* Foco visible sólo con teclado. */
+  button:focus-visible,a:focus-visible,summary:focus-visible,.item:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
+  input,select,textarea{transition:border-color .12s ease,box-shadow .12s ease}
+  input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0;border-color:var(--foco);box-shadow:0 0 0 3px rgba(90,162,240,.28)}
+  .item:focus-visible{outline-offset:-2px}
+  @media (hover:hover) and (pointer:fine){
+    .acciones button:hover,.acciones .btn-enlace:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+    .acciones #btnTraerDia:hover{background:#2a82e0;border-color:#6aa8ec}
+    .pedir-acciones button:not(.sec):hover:not(:disabled),
+    .carga-acciones button:not(.sec):hover:not(:disabled),
+    .btn-primario:hover{background:#0a5fb4}
+    .pedir-acciones button.sec:hover,.carga-acciones button.sec:hover,
+    #barraEstablecimiento button:hover,.eq-est-aplicar:hover{border-color:#9fb4c9;background:#f3f7fb}
+    html[data-tema="oscuro"] .pedir-acciones button.sec:hover,
+    html[data-tema="oscuro"] .carga-acciones button.sec:hover,
+    html[data-tema="oscuro"] #barraEstablecimiento button:hover,
+    html[data-tema="oscuro"] .eq-est-aplicar:hover{border-color:#4d5f73;background:#26323f}
+    html[data-tema="oscuro"] .pedir-acciones button:not(.sec):hover:not(:disabled),
+    html[data-tema="oscuro"] .carga-acciones button:not(.sec):hover:not(:disabled),
+    html[data-tema="oscuro"] .btn-primario:hover{background:#6cb0ff}
+  }
+  html[data-tema="oscuro"] .pedir-acciones button:not(.sec),
+  html[data-tema="oscuro"] .carga-acciones button:not(.sec),
+  html[data-tema="oscuro"] .btn-primario{color:#0c1a28}
+  .dropzone{transition:border-color .15s ease,background-color .15s ease}
+
+  /* Los paneles (traer, cambiar fecha, cargar, actualizar, aprendidas) entran en vez de aparecer de golpe. */
+  #pedir,#traerDia,#carga,#actualizar,#aprendidas{transition:opacity .18s var(--ease-out),transform .18s var(--ease-out)}
+  @starting-style{
+    #pedir,#traerDia,#carga,#actualizar,#aprendidas{opacity:0;transform:translateY(-6px)}
+  }
+
+  /* Botón ocupado: gira rápido para que la espera se sienta corta. */
+  button[aria-busy="true"]{position:relative;padding-left:30px;cursor:progress}
+  button[aria-busy="true"]::before{
+    content:"";position:absolute;left:10px;top:50%;width:12px;height:12px;margin-top:-7px;
+    border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:giro .6s linear infinite;
+  }
+  html[data-tema="oscuro"] button[aria-busy="true"]::before{border-color:rgba(12,26,40,.3);border-top-color:#0c1a28}
+  @keyframes giro{to{transform:rotate(360deg)}}
+
+  /* Números alineados: no bailan al cambiar de reparto. */
+  .item .cod,.item .cuenta,.cant,.chip b,#posicion,#conteoEst,.meta-fila .mk{font-variant-numeric:tabular-nums}
+
+  /* Estado vacío con una acción clara. */
+  .vacio strong{display:block;font-size:15px;font-weight:600;color:var(--txt);margin-bottom:4px}
+  .vacio p{margin:0 0 14px;font-size:12.5px}
+  .btn-primario{background:var(--azul);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+
+  /* Controles del cruce de establecimientos, con el mismo aspecto que el resto. */
+  .eq-est-sel{background:#fff;border:1px solid #b9c8d8;border-radius:6px;padding:5px 8px;font:inherit;font-size:12px;color:#1c2733}
+  .eq-est-aplicar{background:#fff;color:#33475b;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+  html[data-tema="oscuro"] .eq-est-sel,
+  html[data-tema="oscuro"] .eq-est-aplicar{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+
+  /* Encabezado Excel / Odoo siempre a la vista al bajar por el detalle. */
+  .columnas{position:sticky;top:-16px;z-index:3;padding-top:6px;background:var(--bg)}
+
+  /* Barras de desplazamiento finas. */
+  #lista,#detalle,#carga,#aprendidas{scrollbar-width:thin;scrollbar-color:#b9c4d0 transparent}
+  html[data-tema="oscuro"] #lista,html[data-tema="oscuro"] #detalle,
+  html[data-tema="oscuro"] #carga,html[data-tema="oscuro"] #aprendidas{scrollbar-color:#3a4756 transparent}
+
+  @media (max-width:860px){
+    .acciones{margin-left:0;align-items:stretch;width:100%}
+    .filtros,.botones{justify-content:flex-start}
+    .filtros input{flex:1 1 150px}
+  }
+  /* Menos movimiento para quien lo pide: quedan los cambios de color, se van los desplazamientos. */
+  @media (prefers-reduced-motion:reduce){
+    button:not(.item):active:not(:disabled),.btn-enlace:active{transform:none}
+    #pedir,#traerDia,#carga,#actualizar,#aprendidas{transition:opacity .18s ease}
+    @starting-style{ #pedir,#traerDia,#carga,#actualizar,#aprendidas{transform:none} }
+    button[aria-busy="true"]::before{animation-duration:1.2s}
+  }
+  @media print{ .columnas{position:static} }
+
   /* regla general: cualquier panel oculto debe desaparecer, inclusive los badges con display propio */
   [hidden]{display:none!important}
 </style>
@@ -503,34 +586,37 @@
       <p id="subtitulo"></p>
     </div>
     <div class="acciones">
-      <label class="fecha-rapida" for="selFechaRapida">Fecha
-        <select id="selFechaRapida" title="Elegir la fecha de planillas"><option value="">Cargando fechas…</option></select>
-      </label>
-      <input id="buscar" type="search" placeholder="Buscar reparto, establecimiento o producto...">
-      <select id="filtro" title="Filtro">
-        <option value="todas">Todas las planillas</option>
-        <option value="diferencias">Solo con diferencias</option>
-        <option value="iguales">Sin diferencias</option>
-        <option value="soloOdoo">Solo en Odoo</option>
-        <option value="sinOdoo">Sin planilla de Odoo</option>
-      </select>
-      <select id="orden" title="Orden">
-        <option value="reparto">Ordenar por reparto</option>
-        <option value="establecimiento">Ordenar por establecimiento</option>
-        <option value="diferencias">Más diferencias primero</option>
-      </select>
-      <button id="btnTema" title="Cambiar entre tema claro y oscuro">Tema oscuro</button>
-      <button id="btnAprendidas" title="Diferencias marcadas como no importantes">Aprendidas<span class="n" id="nAprendidas">0</span></button>
-      <button id="btnTraerDia" title="Traer las planillas del día o de un rango de fechas, sin cargar archivos">Traer planillas del día</button>
-      <button id="btnPedir" title="Elegir cualquier fecha o leer una nueva del Excel, sin chat">Cambiar fecha</button>
-      <button id="btnCargar" title="Cargar las planillas extraídas y el archivo de Odoo del día">Cargar archivos</button>
-      <button id="btnImprimir" title="Imprimir la comparación">Imprimir</button>
-      <button id="btnDescargar" title="Guardar una copia de esta app con los datos">Descargar HTML</button>
-      <button id="btnActualizar" title="Buscar actualizaciones">Actualizar app<span class="n" id="nActualizar" hidden>!</span></button>
-      <button id="btnRefrescarAbm" title="Leer la hoja DIARIO del ABM ya actualizado, sin editar el archivo">Actualizar ABM</button>
-      <a id="btnDiarioCompleto" href="DIARIO_completo.json" download
-         title="Descargar TODOS los registros de la hoja DIARIO (52 mil filas, sin filtros)"
-         style="display:inline-block;padding:6px 10px;border:1px solid #b9cde0;border-radius:6px;background:#eef4fb;color:#1f4f7a;font-size:12px;text-decoration:none">DIARIO completo</a>
+      <div class="filtros">
+        <label class="fecha-rapida" for="selFechaRapida">Fecha
+          <select id="selFechaRapida" title="Elegir la fecha de planillas"><option value="">Cargando fechas…</option></select>
+        </label>
+        <input id="buscar" type="search" placeholder="Buscar reparto, establecimiento o producto...">
+        <select id="filtro" title="Filtro">
+          <option value="todas">Todas las planillas</option>
+          <option value="diferencias">Solo con diferencias</option>
+          <option value="iguales">Sin diferencias</option>
+          <option value="soloOdoo">Solo en Odoo</option>
+          <option value="sinOdoo">Sin planilla de Odoo</option>
+        </select>
+        <select id="orden" title="Orden">
+          <option value="reparto">Ordenar por reparto</option>
+          <option value="establecimiento">Ordenar por establecimiento</option>
+          <option value="diferencias">Más diferencias primero</option>
+        </select>
+      </div>
+      <div class="botones">
+        <button id="btnTraerDia" title="Traer las planillas del día o de un rango de fechas, sin cargar archivos">Traer planillas del día</button>
+        <button id="btnPedir" title="Elegir cualquier fecha o leer una nueva del Excel, sin chat">Cambiar fecha</button>
+        <button id="btnCargar" title="Cargar las planillas extraídas y el archivo de Odoo del día">Cargar archivos</button>
+        <button id="btnAprendidas" title="Diferencias marcadas como no importantes">Aprendidas<span class="n" id="nAprendidas">0</span></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="btnImprimir" title="Imprimir la comparación">Imprimir</button>
+        <button id="btnDescargar" title="Guardar una copia de esta app con los datos">Descargar HTML</button>
+        <button id="btnActualizar" title="Buscar actualizaciones">Actualizar app<span class="n" id="nActualizar" hidden>!</span></button>
+        <button id="btnRefrescarAbm" title="Leer la hoja DIARIO del ABM ya actualizado, sin editar el archivo">Actualizar ABM</button>
+        <a id="btnDiarioCompleto" class="btn-enlace" href="DIARIO_completo.json" download title="Descargar TODOS los registros de la hoja DIARIO (52 mil filas, sin filtros)">DIARIO completo</a>
+        <button id="btnTema" title="Cambiar entre tema claro y oscuro">Tema oscuro</button>
+      </div>
     </div>
   </div>
   <div id="chips"></div>
