@@ -2453,6 +2453,10 @@
       : 'Listo: ' + traidas.length + ' días traídos (' + traidas.map(fechaTxtIso).join(', ') +
         '). Se muestra el ' + fechaTxtIso(traidas[0]) + '; los demás se eligen en el selector Fecha.';
     estado('traerEstado', resumen + (avisos.length ? '\n' + avisos.join('\n') : ''), false);
+    // Vista completa: el encabezado se esconde y vuelve al acercar el mouse al borde de arriba.
+    document.body.classList.remove('cab-abierta');
+    document.body.classList.add('inmersivo');
+    if (!avisos.length) { mostrar(null); }
   }
 
   function cargarExcelBuffer(buf, nombre) {
@@ -2656,6 +2660,23 @@
     $('btnTema').textContent = document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
 
     $('buscar').addEventListener('input', function () { busqueda = norm(this.value); refrescar(); });
+    // Encabezado que se esconde solo (vista completa): el asa lo fija o lo suelta.
+    (function () {
+      var zona = $('zonaCab'), cab = document.querySelector('header');
+      if (!zona || !cab) { return; }
+      zona.addEventListener('click', function () { document.body.classList.toggle('cab-abierta'); });
+      // Un botón queda con el foco después del clic y dejaría el encabezado abierto: se suelta al salir.
+      cab.addEventListener('mouseleave', function () {
+        var a = document.activeElement;
+        if (a && cab.contains(a) && (a.tagName === 'BUTTON' || a.tagName === 'A')) { a.blur(); }
+      });
+      cab.addEventListener('change', function (ev) {
+        if (document.body.classList.contains('inmersivo') && ev.target && ev.target.tagName === 'SELECT') { ev.target.blur(); }
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') { document.body.classList.remove('cab-abierta'); }
+      });
+    })();
     $('filtroEstablecimiento').addEventListener('input', function () {
       filtroEst = norm(this.value); renderDetalle();
     });
