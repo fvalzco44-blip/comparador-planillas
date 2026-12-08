@@ -1,0 +1,22 @@
+﻿# Datos reales / generados (pesados, privados)
+datos/ABM_Pedidos.xlsm
+datos/diario_completo.json
+datos/planillas/
+datos/aprendidas.json
+datos/fecha_activa.txt
+
+# Salidas / deploy generados (pesados)
+salidas/
+netlify/DIARIO_completo.json
+netlify/index.html
+
+# Temporales / desarrollo
+_desarrollo/
+_temporales/
+__pycache__/
+*.pyc
+*.log
+*.pid
+*.tmp
+Thumbs.db
+.DS_Store

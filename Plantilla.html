@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="__VERSION__">
+<meta name="app-update-url" content="__UPDATE_URL__">
+<meta name="app-name" content="Planillas Excel vs Odoo">
+<script>
+(function () {
+  var t = "";
+  try { t = localStorage.getItem("planillas.tema") || ""; } catch (e) { }
+  if (t !== "claro" && t !== "oscuro") {
+    t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "oscuro" : "claro";
+  }
+  document.documentElement.setAttribute("data-tema", t);
+})();
+</script>
+<title>Planillas Excel vs Odoo</title>
+<style>
+  :root{
+    --bg:#f3f5f8; --panel:#ffffff; --line:#dce2ea; --txt:#1c2733; --suave:#65707d;
+    --azul:#0b6bcb; --azul-osc:#12314f; --rojo:#c0392b; --ambar:#a9741a; --verde:#1e7b3c;
+    --cant:#c0392b; --uni:#a9741a; --desc:#0b6bcb;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    font-size:13px;color:var(--txt);background:var(--bg);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  header{background:var(--azul-osc);color:#fff;padding:10px 16px 8px;flex:0 0 auto}
+  .fila-sup{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .marca h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .marca p{margin:2px 0 0;font-size:11px;color:#b9c8d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}
+  .acciones{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .acciones input,.acciones select{
+    background:#fff;border:1px solid #b9c8d8;border-radius:6px;padding:6px 8px;font-size:12px;color:#1c2733;
+  }
+  .acciones input{width:210px}
+  .acciones button{
+    background:#1f4d78;color:#fff;border:1px solid #3a6a97;border-radius:6px;
+    padding:6px 10px;font-size:12px;cursor:pointer;
+  }
+  .acciones button:hover{background:#2a5f8f}
+  #chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{
+    display:inline-flex;align-items:center;gap:4px;background:#eef2f7;color:#33475b;
+    border:1px solid #d7e0ea;border-radius:999px;padding:2px 9px;font-size:11px;white-space:nowrap;
+  }
+  .chip b{font-weight:600}
+  .chip.rojo{background:#fdeceb;border-color:#f5c6c1;color:#a93226}
+  .chip.ambar{background:#fdf4e3;border-color:#f0d9a8;color:#8a5f10}
+  .chip.suave{background:#f5f7fa;color:#5b6672}
+  .chip.malo{background:#fdeceb;border-color:#f0b7b0;color:#a93226}
+  .chip.malo b{color:#8f2418}
+  main{flex:1 1 auto;display:flex;min-height:0}
+  aside{
+    width:300px;flex:0 0 300px;background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .aside-cab{padding:8px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .aside-cab span{font-size:11px;color:var(--suave)}
+  #lista{overflow:auto;flex:1 1 auto;padding:4px}
+  .item{
+    display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;
+    border:0;border-radius:6px;padding:7px 8px;cursor:pointer;font:inherit;color:inherit;
+  }
+  .item:hover{background:#f0f4f9}
+  .item.activo{background:#e3eefa;box-shadow:inset 3px 0 0 var(--azul)}
+  .punto{width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:#9aa6b2}
+  .item.dif .punto{background:var(--rojo)}
+  .item.sin .punto{background:#8e44ad}
+  .item.solo .punto{background:#2980b9}
+  .item.ok .punto{background:var(--verde)}
+  .item .nom{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .cod{font-size:10px;color:var(--suave)}
+  .item .cuenta{
+    background:#fdeceb;color:#a93226;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:600;
+  }
+  .vacio-lista{padding:20px 12px;color:var(--suave);font-size:12px}
+  #detalle{flex:1 1 auto;overflow:auto;padding:16px 20px 40px;min-width:0}
+  .vacio{padding:40px;color:var(--suave);text-align:center}
+  .cabecera{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .titulo-colegio{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .titulo-colegio h2{margin:0;font-size:21px;font-weight:600}
+  .codigo{font-size:11px;color:var(--suave);background:#eef2f7;border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+  .estado{border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600}
+  .estado.dif{background:#fdeceb;color:#a93226}
+  .estado.ok{background:#e8f6ec;color:#1e7b3c}
+  .estado.sin{background:#f3e8fb;color:#7d3c98}
+  .estado.solo{background:#e8f1fb;color:#21618c}
+  .navegacion{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .navegacion button{
+    width:32px;height:30px;border:1px solid var(--line);background:#fff;border-radius:6px;
+    cursor:pointer;font-size:15px;color:#33475b;
+  }
+  .navegacion button:hover:not(:disabled){background:#eef2f7}
+  .navegacion button:disabled{opacity:.35;cursor:default}
+  #posicion{font-size:11px;color:var(--suave);min-width:60px;text-align:center}
+  .chips-meta{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+  .columnas{
+    display:grid;grid-template-columns:1fr 112px 1fr;gap:10px;margin-top:16px;
+    font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:#5b6672;
+  }
+  .columnas>div{padding:6px 10px;background:#e8edf3;border-radius:6px 6px 0 0;border:1px solid var(--line);border-bottom:0}
+  .columnas>div:nth-child(2){background:transparent;border:0}
+  h3.bloque{margin:18px 0 6px;font-size:13px;font-weight:600;color:#33475b;text-transform:uppercase;letter-spacing:.4px}
+  h4.bloque{margin:12px 0 4px;font-size:12px;font-weight:600;color:#4a5a6b}
+  .tabla{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .fila{display:grid;grid-template-columns:1fr 112px 1fr;gap:0;border-bottom:1px solid #edf1f6}
+  .fila:last-child{border-bottom:0}
+  .fila.con-dif{background:#fffdf7}
+  .celda{padding:7px 10px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-height:32px}
+  .celda.vacia{color:#b9c2cc;justify-content:center}
+  .fila .celda:nth-child(3){border-left:1px solid #edf1f6}
+  .cant{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;color:#33475b}
+  .uni{font-size:11px;color:var(--suave);text-transform:none}
+  .prod{flex:1 1 100%;font-size:12.5px}
+  .cant.malo,.uni.malo,.prod.malo{background:#fdeceb;color:#a93226;border-radius:4px;padding:0 4px}
+  .uni.malo{background:#fdf4e3;color:#8a5f10}
+  .prod.malo{background:#eaf2fd;color:#0b5aa8}
+  .marcas{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border-left:1px solid #edf1f6;border-right:1px solid #edf1f6}
+  .marca-linea{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+  .marca-item{display:inline-flex;align-items:center;gap:2px;cursor:pointer;user-select:none;line-height:1}
+  .marca-item input{margin:0;width:11px;height:11px;cursor:pointer;accent-color:var(--azul)}
+  .marca-item:hover .m{outline:1px solid var(--azul)}
+  .marca-item.apagada .m{opacity:.4;text-decoration:line-through}
+  .noimp{display:inline-flex;align-items:center;gap:3px;font-size:9px;color:#8a95a1;cursor:pointer;user-select:none;line-height:1;flex:0 0 auto}
+  .noimp input{margin:0;width:12px;height:12px;cursor:pointer;accent-color:var(--azul)}
+  .noimp:hover{color:var(--azul)}
+  .m.ign{background:#eef1f5;color:#7c8794}
+  .fila.ignorada{background:#f8fafc}
+  .fila.ignorada .cant,.fila.ignorada .uni,.fila.ignorada .prod{color:#9aa4af}
+  .m{font-size:9.5px;font-weight:600;border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .m.c-cant{background:#fdeceb;color:#a93226}
+  .m.c-uni{background:#fdf4e3;color:#8a5f10}
+  .m.c-desc{background:#eaf2fd;color:#0b5aa8}
+  .m.fal{background:#f2eefb;color:#7d3c98}
+  .m.igual{color:#b9c2cc}
+  .vacio-bloque{padding:12px;color:var(--suave);font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px}
+  .aviso{margin:16px 0;padding:10px 12px;border-radius:8px;font-size:12px;background:#f3e8fb;color:#6c3483;border:1px solid #e0c8ef}
+  .otras{margin-top:6px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .otra{display:grid;grid-template-columns:110px 150px 1fr 1fr 36px;gap:0;border-bottom:1px solid #edf1f6;font-size:12px}
+  .otra:last-child{border-bottom:0}
+  .otra>span{padding:6px 9px;border-right:1px solid #edf1f6;overflow-wrap:anywhere}
+  .otra>span:last-child{border-right:0}
+  .otra>span.cas{display:flex;align-items:center;justify-content:center;padding:2px}
+  .otra.cab{background:#e8edf3;font-weight:600;font-size:11px;color:#4a5a6b}
+  .otra.ign{background:#f8fafc;color:#8a95a1}
+  .meta{margin:6px 0 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .meta-fila{display:grid;grid-template-columns:130px 1fr 60px 1fr 34px;gap:0;border-bottom:1px solid #edf1f6;font-size:12px}
+  .meta-fila:last-child{border-bottom:0}
+  .meta-fila>span{padding:6px 9px;border-right:1px solid #edf1f6;overflow-wrap:anywhere}
+  .meta-fila>span:last-child{border-right:0}
+  .meta-fila.cab{background:#e8edf3;font-weight:600;font-size:11px;color:#4a5a6b}
+  .meta-fila.dif{background:#fffdf7}
+  .meta-fila .mk{text-align:center;color:#b9c2cc;font-weight:700}
+  .meta-fila.dif .mk{color:#a93226}
+  .meta-fila.dif>span:nth-child(2),.meta-fila.dif>span:nth-child(4){color:#a93226;font-weight:600}
+  .meta-fila .mk-casilla{display:flex;align-items:center;justify-content:center;padding:2px}
+  .meta-fila.ign{background:#f8fafc}
+  .meta-fila.ign>span:nth-child(2),.meta-fila.ign>span:nth-child(4){color:#8a95a1;font-weight:400}
+  .meta-fila.ign .mk{color:#8a95a1}
+  .chip .op{color:#8a97a4;font-weight:400}
+  .dieta{margin-top:18px;padding:12px;border:1px solid #e0c8ef;background:#fcf8fe;border-radius:10px}
+  .dieta h3{margin:0 0 6px;font-size:13px;color:#6c3483}
+  #carga{flex:0 0 auto;background:#eef4fb;border-bottom:1px solid var(--line);padding:12px 16px;max-height:45vh;overflow:auto}
+  #carga[hidden]{display:none}
+  .carga-grid{display:flex;gap:12px;flex-wrap:wrap}
+  .dropzone{
+    flex:1 1 280px;min-width:240px;border:2px dashed #b9c8d8;border-radius:10px;background:#fff;
+    padding:12px;display:flex;flex-direction:column;gap:5px;cursor:pointer;
+  }
+  .dropzone:hover{border-color:#8fb4d8}
+  .dropzone.activo{border-color:var(--azul);background:#eaf2fd}
+  .dropzone.con-archivo{border-style:solid;border-color:#9fc3e8;background:#f7fbff}
+  .dropzone strong{font-size:12px;color:#33475b}
+  .dropzone span{font-size:11px;color:var(--suave);word-break:break-all}
+  .dropzone input{display:none}
+  .carga-acciones{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .carga-acciones button{
+    background:var(--azul);color:#fff;border:0;border-radius:6px;padding:7px 12px;font-size:12px;cursor:pointer;
+  }
+  .carga-acciones button.sec{background:#fff;color:#33475b;border:1px solid var(--line)}
+  .carga-acciones button:disabled{opacity:.5;cursor:default}
+  #cargaEstado{font-size:12px;color:var(--suave)}
+  #cargaEstado.error{color:var(--rojo)}
+  .carga-ayuda{margin:8px 0 0;font-size:11.5px;color:#4b5a6b;line-height:1.45;max-width:900px}
+  .lista-excel{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .lista-excel[hidden]{display:none}
+  .excel-chip{
+    display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #b9c8d8;
+    border-radius:999px;padding:3px 4px 3px 9px;font-size:11px;color:#33475b;max-width:100%;
+  }
+  .excel-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px}
+  .excel-chip button{
+    border:0;background:#e6edf5;color:#41556a;width:16px;height:16px;line-height:1;
+    border-radius:50%;cursor:pointer;font-size:12px;padding:0;flex:0 0 auto;
+  }
+  .excel-chip button:hover{background:#f3c9c4;color:#8a2b20}
+  #actualizar{flex:0 0 auto;background:#eef4fb;border-bottom:1px solid var(--line);padding:12px 16px}
+  #actualizar[hidden]{display:none}
+  .act-grid{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+  .act-info{flex:1 1 340px;min-width:260px;font-size:12px;color:#33475b}
+  .act-info strong{display:block;font-size:13px;color:#12314f;margin-bottom:5px}
+  .act-info p{margin:0 0 5px;line-height:1.5}
+  .act-acciones{flex:1 1 320px;min-width:260px}
+  .aviso-act{margin-top:8px;background:#fdf7ea;border:1px solid #f0e0bd;border-radius:8px;padding:8px 10px;font-size:12px;color:#6b4e12}
+  .aviso-act[hidden]{display:none}
+  .aviso-act button{margin-left:6px;background:#a9741a;color:#fff;border:0;border-radius:6px;padding:4px 9px;font-size:11.5px;cursor:pointer}
+  #btnActualizar.hay-actualizacion{border-color:#a9741a;color:#8a5f10;background:#fdf7ea}
+  #actEstado{font-size:12px;color:var(--suave)}
+  #actEstado.error{color:var(--rojo)}
+  .act-info .nota{font-size:11px;color:#5d6b7a}
+  .act-url{display:block;margin:10px 0 6px;font-size:12px;color:#33475b}
+  .act-url>span{display:block;margin-bottom:4px;font-weight:600;color:#12314f}
+  .act-url input{width:100%;padding:7px 9px;border:1px solid #c9d6e2;border-radius:7px;font-size:12px;font-family:inherit;background:#fff;color:#1f2d3a}
+  .act-url-acciones{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .act-url-acciones button{background:#1f4f7a;border-color:#2f6ea5;font-size:12px;padding:6px 10px}
+  .act-url-acciones button.sec{background:#eef4fb;color:#1f4f7a;border:1px solid #b9cde0}
+  .act-url-acciones button.sec:hover{background:#e0ebf6}
+  .barra{height:6px;background:#dbe6f2;border-radius:999px;overflow:hidden;flex:1 1 160px;min-width:120px}
+  .barra>i{display:block;height:100%;width:0;background:var(--azul);transition:width .2s}
+  .chip.ign{border-style:dashed;opacity:.75}
+  #btnTema{min-width:104px}
+  #btnAprendidas .n, #btnActualizar .n{
+    display:inline-block;margin-left:4px;background:#2f6ea5;border-radius:999px;
+    padding:0 6px;font-size:10px;font-weight:600;
+  }
+  #btnActualizar .n{background:#a9741a}
+  #btnAprendidas.con-reglas{background:#6c3483;border-color:#8e5aa8}
+  #btnAprendidas.con-reglas:hover{background:#7d3c98}
+  #aprendidas{flex:0 0 auto;background:#f7f3fb;border-bottom:1px solid #ded2ec;padding:12px 16px;max-height:48vh;overflow:auto}
+  #aprendidas[hidden]{display:none}
+  .apr-cab{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+  .apr-cab strong{font-size:13px;color:#4a2d63}
+  .apr-cab p{margin:2px 0 0;font-size:11.5px;color:#6b5b7a;max-width:78ch;line-height:1.45}
+  .apr-acciones{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .apr-acciones button{
+    background:#fff;color:#33475b;border:1px solid #cfc3e0;border-radius:6px;
+    padding:6px 11px;font-size:12px;cursor:pointer;
+  }
+  .apr-acciones button:hover{border-color:#8e5aa8;color:#4a2d63}
+  .apr-lista{border:1px solid #e2d9ef;border-radius:8px;background:#fff;overflow:hidden}
+  .apr-item{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid #f0ebf7;font-size:12px}
+  .apr-item:last-child{border-bottom:0}
+  .apr-tipo{flex:0 0 150px;font-weight:600;color:#5b3f75;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px}
+  .apr-borrar-una{margin-left:auto;padding:3px 8px;border:1px solid #d8cbe8;border-radius:4px;background:#fff;color:#6a4b86;cursor:pointer;font-size:11px}
+  .apr-borrar-una:hover{background:#f3edf9}
+  .apr-txt{flex:1 1 320px;overflow-wrap:anywhere}
+  .apr-txt b{color:#a93226}
+  .apr-donde{flex:0 0 auto;font-size:11px;color:#8a7c99}
+  /* ---------- Tema oscuro ---------- */
+  html[data-tema="oscuro"]{
+    color-scheme:dark;
+    --bg:#12171d; --panel:#1a2028; --line:#2c3642; --txt:#e4e9ef; --suave:#9aa7b4;
+    --azul:#4a9eff; --azul-osc:#0e1a26; --rojo:#ef6b5f; --ambar:#e0a94a; --verde:#4fc27a;
+    --cant:#ef6b5f; --uni:#e0a94a; --desc:#6cb6ff;
+  }
+  html[data-tema="oscuro"] header{background:#0e1a26;color:#e8eef5}
+  html[data-tema="oscuro"] .marca p{color:#8fa3b8}
+  html[data-tema="oscuro"] .acciones input,
+  html[data-tema="oscuro"] .acciones select{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+  html[data-tema="oscuro"] .acciones button{background:#22527f;border-color:#3d76a8;color:#fff}
+  html[data-tema="oscuro"] .acciones button:hover{background:#2c6398}
+  html[data-tema="oscuro"] #btnAprendidas .n{background:#3f6f9e}
+  html[data-tema="oscuro"] #btnAprendidas.con-reglas{background:#6b3f86;border-color:#8d5aa8}
+  html[data-tema="oscuro"] #btnAprendidas.con-reglas:hover{background:#7d4a9b}
+  html[data-tema="oscuro"] .chip{background:#232d38;color:#c3cfdb;border-color:#35424f}
+  html[data-tema="oscuro"] .chip.suave{background:#1e2731;color:#9aa7b4}
+  html[data-tema="oscuro"] .chip.rojo,
+  html[data-tema="oscuro"] .chip.malo{background:#3a2020;border-color:#6a3530;color:#f08a80}
+  html[data-tema="oscuro"] .chip.malo b{color:#ff9c92}
+  html[data-tema="oscuro"] .chip.ambar{background:#3a2f1a;border-color:#6a5626;color:#e6b45c}
+  html[data-tema="oscuro"] .chip.ign{background:#232d38;color:#9aa7b4}
+  html[data-tema="oscuro"] .chip .op{color:#8fa3b8}
+  html[data-tema="oscuro"] .item:hover{background:#232d38}
+  html[data-tema="oscuro"] .item.activo{background:#1f3348;box-shadow:inset 3px 0 0 var(--azul)}
+  html[data-tema="oscuro"] .item .cuenta{background:#3a2020;color:#f08a80}
+  html[data-tema="oscuro"] .codigo{background:#232d38;border-color:var(--line)}
+  html[data-tema="oscuro"] .estado.dif{background:#3a2020;color:#f08a80}
+  html[data-tema="oscuro"] .estado.ok{background:#1c3326;color:#6fd39a}
+  html[data-tema="oscuro"] .estado.sin{background:#2e2140;color:#c79ce8}
+  html[data-tema="oscuro"] .estado.solo{background:#1b2f45;color:#7fb6e6}
+  html[data-tema="oscuro"] .navegacion button{background:#1e2731;border-color:var(--line);color:#c3cfdb}
+  html[data-tema="oscuro"] .navegacion button:hover:not(:disabled){background:#26323f}
+  html[data-tema="oscuro"] .columnas{color:#9aa7b4}
+  html[data-tema="oscuro"] .columnas>div{background:#232d38;border-color:var(--line)}
+  html[data-tema="oscuro"] .columnas>div:nth-child(2){background:transparent;border:0}
+  html[data-tema="oscuro"] h3.bloque{color:#b9c8d8}
+  html[data-tema="oscuro"] h4.bloque{color:#a8b6c5}
+  html[data-tema="oscuro"] .tabla,
+  html[data-tema="oscuro"] .meta,
+  html[data-tema="oscuro"] .otras{background:var(--panel)}
+  html[data-tema="oscuro"] .fila,
+  html[data-tema="oscuro"] .meta-fila,
+  html[data-tema="oscuro"] .otra{border-bottom-color:#26313d}
+  html[data-tema="oscuro"] .fila.con-dif{background:#241f14}
+  html[data-tema="oscuro"] .celda.vacia{color:#5c6b7a}
+  html[data-tema="oscuro"] .fila .celda:nth-child(3){border-left-color:#26313d}
+  html[data-tema="oscuro"] .cant{color:#c3cfdb}
+  html[data-tema="oscuro"] .cant.malo{background:#3a2020;color:#f08a80}
+  html[data-tema="oscuro"] .uni.malo{background:#3a2f1a;color:#e6b45c}
+  html[data-tema="oscuro"] .prod.malo{background:#1b2f45;color:#8dc4f0}
+  html[data-tema="oscuro"] .marcas{border-left-color:#26313d;border-right-color:#26313d}
+  html[data-tema="oscuro"] .m.c-cant{background:#3a2020;color:#f08a80}
+  html[data-tema="oscuro"] .m.c-uni{background:#3a2f1a;color:#e6b45c}
+  html[data-tema="oscuro"] .m.c-desc{background:#1b2f45;color:#8dc4f0}
+  html[data-tema="oscuro"] .m.fal{background:#2e2140;color:#c79ce8}
+  html[data-tema="oscuro"] .m.igual{color:#5c6b7a}
+  html[data-tema="oscuro"] .m.ign{background:#232d38;color:#8a97a4}
+  html[data-tema="oscuro"] .vacio-bloque{background:var(--panel);border-color:var(--line)}
+  html[data-tema="oscuro"] .aviso{background:#2b2140;color:#c79ce8;border-color:#45325e}
+  html[data-tema="oscuro"] .otra.cab,
+  html[data-tema="oscuro"] .meta-fila.cab{background:#232d38;color:#9aa7b4}
+  html[data-tema="oscuro"] .meta-fila.dif{background:#241f14}
+  html[data-tema="oscuro"] .meta-fila.dif>span:nth-child(2),
+  html[data-tema="oscuro"] .meta-fila.dif>span:nth-child(4){color:#f08a80}
+  html[data-tema="oscuro"] .meta-fila .mk{color:#5c6b7a}
+  html[data-tema="oscuro"] .meta-fila.dif .mk{color:#f08a80}
+  html[data-tema="oscuro"] .meta-fila.ign,
+  html[data-tema="oscuro"] .fila.ignorada,
+  html[data-tema="oscuro"] .otra.ign{background:#1b222a}
+  html[data-tema="oscuro"] .meta-fila.ign>span:nth-child(2),
+  html[data-tema="oscuro"] .meta-fila.ign>span:nth-child(4),
+  html[data-tema="oscuro"] .meta-fila.ign .mk{color:#8a97a4}
+  html[data-tema="oscuro"] .fila.ignorada .cant,
+  html[data-tema="oscuro"] .fila.ignorada .uni,
+  html[data-tema="oscuro"] .fila.ignorada .prod{color:#7c8a98}
+  html[data-tema="oscuro"] .otra.ign{color:#7c8a98}
+  html[data-tema="oscuro"] .dieta{background:#221a2e;border-color:#45325e}
+  html[data-tema="oscuro"] .dieta h3{color:#c79ce8}
+  html[data-tema="oscuro"] #carga{background:#18212b;border-bottom-color:var(--line)}
+  html[data-tema="oscuro"] .dropzone{background:#1e2731;border-color:#3a4756}
+  html[data-tema="oscuro"] .dropzone:hover{border-color:#4a7ba6}
+  html[data-tema="oscuro"] .dropzone.activo{background:#1b2f45;border-color:var(--azul)}
+  html[data-tema="oscuro"] .dropzone.con-archivo{background:#1b2a38;border-color:#3d6a94}
+  html[data-tema="oscuro"] .dropzone strong{color:#c3cfdb}
+  html[data-tema="oscuro"] .carga-acciones button.sec{background:#1e2731;color:#c3cfdb;border-color:var(--line)}
+  html[data-tema="oscuro"] .barra{background:#26313d}
+  html[data-tema="oscuro"] #aprendidas{background:#1c1725;border-bottom-color:#33293f}
+  html[data-tema="oscuro"] .apr-cab strong{color:#c79ce8}
+  html[data-tema="oscuro"] .apr-cab p{color:#a08cb5}
+  html[data-tema="oscuro"] .apr-acciones button{background:#1e2731;color:#c3cfdb;border-color:#3d3550}
+  html[data-tema="oscuro"] .apr-lista{background:var(--panel);border-color:#33293f}
+  html[data-tema="oscuro"] .apr-item{border-bottom-color:#2a2436}
+  html[data-tema="oscuro"] .apr-tipo{color:#c79ce8}
+  html[data-tema="oscuro"] .apr-donde{color:#8a7c99}
+  html[data-tema="oscuro"] .noimp{color:#8a97a4}
+  html[data-tema="oscuro"] #actualizar{background:#18212b;border-bottom-color:var(--line)}
+  html[data-tema="oscuro"] .act-info{color:#b9c8d8}
+  html[data-tema="oscuro"] .act-info strong{color:#e4e9ef}
+  html[data-tema="oscuro"] .act-info .nota{color:#8fa3b8}
+  html[data-tema="oscuro"] .act-url{color:#b9c8d8}
+  html[data-tema="oscuro"] .act-url>span{color:#e4e9ef}
+  html[data-tema="oscuro"] .act-url input{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+  html[data-tema="oscuro"] .act-url-acciones button{background:#22527f;border-color:#3d76a8}
+  html[data-tema="oscuro"] .act-url-acciones button.sec{background:#1e2731;color:#c3cfdb;border-color:#3a4756}
+  html[data-tema="oscuro"] .act-url-acciones button.sec:hover{background:#26323f}
+  html[data-tema="oscuro"] .aviso-act{background:#3a2f1a;border-color:#6a5626;color:#e6b45c}
+  html[data-tema="oscuro"] .aviso-act button{background:#a9741a;color:#fff}
+  @media (max-width:860px){
+    main{flex-direction:column}
+    aside{width:auto;flex:0 0 auto;max-height:220px;border-right:0;border-bottom:1px solid var(--line)}
+    .fila{grid-template-columns:1fr 92px 1fr}
+    .columnas{grid-template-columns:1fr 92px 1fr}
+    .meta-fila{grid-template-columns:96px 1fr 34px 1fr 28px}
+    .otra{grid-template-columns:90px 110px 1fr 1fr 30px}
+    .apr-tipo{flex:0 0 110px}
+    .acciones input{width:150px}
+  }
+  @media print{
+    body{overflow:visible;background:#fff}
+    header,aside,.navegacion{display:none!important}
+    main{display:block}
+    #detalle{overflow:visible;padding:0}
+    .fila.con-dif{background:#fffdf7}
+    /* Al imprimir siempre en claro, aunque la app este en oscuro. */
+    html[data-tema="oscuro"] body{background:#fff;color:#111}
+    html[data-tema="oscuro"] .tabla,
+    html[data-tema="oscuro"] .meta,
+    html[data-tema="oscuro"] .otras,
+    html[data-tema="oscuro"] .vacio-bloque{background:#fff}
+    html[data-tema="oscuro"] .fila.con-dif,
+    html[data-tema="oscuro"] .meta-fila.dif{background:#fffdf7}
+    html[data-tema="oscuro"] .fila.ignorada,
+    html[data-tema="oscuro"] .meta-fila.ign,
+    html[data-tema="oscuro"] .otra.ign{background:#f8fafc}
+    html[data-tema="oscuro"] .fila,
+    html[data-tema="oscuro"] .meta-fila,
+    html[data-tema="oscuro"] .otra{border-bottom-color:#edf1f6}
+    html[data-tema="oscuro"] .celda,
+    html[data-tema="oscuro"] .cant,
+    html[data-tema="oscuro"] .prod,
+    html[data-tema="oscuro"] h3.bloque,
+    html[data-tema="oscuro"] h4.bloque{color:#111}
+  }
+
+  /* ---------- Pedido de planillas por fecha ---------- */
+  #pedir{flex:0 0 auto;background:#eef4fb;border-bottom:1px solid var(--line);padding:12px 16px}
+  #pedir[hidden]{display:none}
+  .pedir-grid{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .pedir-campo{display:flex;flex-direction:column;gap:4px;min-width:150px}
+  .pedir-campo label{font-size:11px;font-weight:600;color:#4a5a6b;text-transform:uppercase;letter-spacing:.3px}
+  .pedir-campo input,.pedir-campo select{
+    background:#fff;border:1px solid #b9c8d8;border-radius:6px;padding:6px 8px;font-size:12px;color:#1c2733;font-family:inherit;
+  }
+  .pedir-campo input[type="date"]{min-width:160px}
+  .pedir-acciones{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .pedir-acciones button{background:var(--azul);color:#fff;border:0;border-radius:6px;padding:7px 12px;font-size:12px;cursor:pointer}
+  .pedir-acciones button.sec{background:#fff;color:#33475b;border:1px solid var(--line)}
+  .pedir-acciones button:disabled{opacity:.5;cursor:default}
+  #pedidoTexto{
+    width:100%;min-height:92px;margin-top:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+    font-family:Consolas,"Cascadia Mono",monospace;font-size:11.5px;line-height:1.45;color:#33475b;background:#fff;resize:vertical;
+  }
+  .pedir-ayuda{margin:8px 0 0;font-size:11.5px;color:#4b5a6b;line-height:1.45;max-width:900px}
+  #pedidoEstado{font-size:12px;color:var(--suave)}
+  #pedidoEstado.error{color:var(--rojo)}
+  html[data-tema="oscuro"] #pedir{background:#18212b;border-bottom-color:var(--line)}
+  html[data-tema="oscuro"] .pedir-campo label{color:#9aa7b4}
+  html[data-tema="oscuro"] .pedir-campo input,
+  html[data-tema="oscuro"] .pedir-campo select{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+  html[data-tema="oscuro"] .pedir-acciones button.sec{background:#1e2731;color:#c3cfdb;border-color:var(--line)}
+  html[data-tema="oscuro"] #pedidoTexto{background:#1e2731;border-color:var(--line);color:#c3cfdb}
+  html[data-tema="oscuro"] .pedir-ayuda{color:#9aa7b4}
+  /* selector de fecha siempre visible */
+  .fecha-rapida{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#4a5a6b;text-transform:uppercase;letter-spacing:.3px}
+  .fecha-rapida select{background:#fff;border:1px solid #b9c8d8;border-radius:6px;padding:6px 8px;font-size:12px;color:#1c2733;font-family:inherit;max-width:190px}
+  html[data-tema="oscuro"] .fecha-rapida{color:#9aa7b4}
+  html[data-tema="oscuro"] .fecha-rapida select{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+  /* filtro por establecimiento dentro del detalle */
+  #barraEstablecimiento{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 16px;background:#f8fafc;border-bottom:1px solid var(--line)}
+  #barraEstablecimiento label{font-size:11px;font-weight:600;color:#4a5a6b;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+  #barraEstablecimiento input{flex:0 1 340px;background:#fff;border:1px solid #b9c8d8;border-radius:6px;padding:6px 8px;font-size:12px;color:#1c2733;font-family:inherit}
+  #barraEstablecimiento button{background:#fff;color:#33475b;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}
+  #barraEstablecimiento button[hidden]{display:none}
+  #conteoEst{font-size:11px;color:var(--suave)}
+  /* productos: lista completa de ambos archivos */
+  #productosOdoo{margin:18px 0 4px}
+  #productosOdoo summary{cursor:pointer;font-size:12px;font-weight:600;color:#6c3483;padding:6px 0}
+  #productosOdooLista,.po-lista{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .po-fila{display:grid;grid-template-columns:110px 170px 1fr 100px 1fr 180px 140px;gap:0;border-bottom:1px solid #edf1f6;font-size:12px}
+  .po-fila:last-child{border-bottom:0}
+  .po-fila>span{padding:6px 9px;border-right:1px solid #edf1f6;overflow-wrap:anywhere}
+  .po-fila>span:last-child{border-right:0}
+  .po-fila.cab{background:#e8edf3;font-weight:600;font-size:11px;color:#4a5a6b}
+  .po-fila.solo{background:#fffbf2}
+  .po-tabs details{margin:8px 0}
+  .po-tabs summary{font-size:12px;font-weight:600;color:#33475b;cursor:pointer;padding:4px 0}
+  .menu-cmp{margin:6px 0 10px}
+  .menu-cmp>summary{cursor:pointer;font-size:12px;font-weight:600;color:#0b5aa8;padding:4px 0}
+  .menu-cmp .meta-fila{grid-template-columns:1fr 88px 90px 88px 1fr 88px}
+  .menu-cmp-cab span.mk,.menu-cmp .meta-fila span.mk{text-align:center}
+  .subbloque-menu{margin:8px 0 14px}
+  .subbloque-tit{font-size:12px;font-weight:700;color:#33475b;margin:8px 0 6px;padding:6px 8px;background:#f1f5f9;border:1px solid var(--line);border-radius:8px}
+  html[data-tema="oscuro"] .subbloque-tit{background:#202b36;color:#c3cfdb;border-color:#314153}
+  html[data-tema="oscuro"] #productosOdoo summary{color:#c7a2e0}
+  html[data-tema="oscuro"] #productosOdooLista,html[data-tema="oscuro"] .po-lista{background:var(--panel)}
+  html[data-tema="oscuro"] .po-fila.cab{background:#202b36;color:#b9c8d8}
+  html[data-tema="oscuro"] .po-fila.solo{background:#2a2519}
+  html[data-tema="oscuro"] .po-tabs summary{color:#c3cfdb}
+  html[data-tema="oscuro"] .menu-cmp>summary{color:#7db7ff}
+  html[data-tema="oscuro"] #barraEstablecimiento{background:#151d26}
+  html[data-tema="oscuro"] #barraEstablecimiento label{color:#9aa7b4}
+  html[data-tema="oscuro"] #barraEstablecimiento input,
+  html[data-tema="oscuro"] #barraEstablecimiento button{background:#1e2731;border-color:#3a4756;color:#e4e9ef}
+  /* regla general: cualquier panel oculto debe desaparecer, inclusive los badges con display propio */
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="avisoNavegador" style="display:none;padding:28px 32px;font-family:'Segoe UI',Arial,sans-serif;line-height:1.55;max-width:820px">
+  <h1 style="margin:0 0 10px;font-size:22px;color:#12314f">Abrí esta app con Microsoft Edge</h1>
+  <p style="margin:0 0 10px;font-size:15px">El navegador con el que se abrió el archivo no puede mostrar esta app. Usá Microsoft Edge, Chrome o Firefox.</p>
+</div>
+<script>
+(function () {
+  var esIE = !!document.documentMode || typeof String.prototype.normalize !== 'function';
+  if (!esIE) { return; }
+  var aviso = document.getElementById('avisoNavegador');
+  if (aviso) { aviso.style.display = 'block'; }
+  var hijos = document.body.childNodes;
+  for (var i = 0; i < hijos.length; i++) {
+    var n = hijos[i];
+    if (n.nodeType === 1 && n !== aviso && n.tagName !== 'SCRIPT') { n.style.display = 'none'; }
+  }
+})();
+</script>
+<header>
+  <div class="fila-sup">
+    <div class="marca">
+      <h1>Planillas Excel vs Odoo</h1>
+      <p id="subtitulo"></p>
+    </div>
+    <div class="acciones">
+      <label class="fecha-rapida" for="selFechaRapida">Fecha
+        <select id="selFechaRapida" title="Elegir la fecha de planillas"><option value="">Cargando fechas…</option></select>
+      </label>
+      <input id="buscar" type="search" placeholder="Buscar reparto, establecimiento o producto...">
+      <select id="filtro" title="Filtro">
+        <option value="todas">Todas las planillas</option>
+        <option value="diferencias">Solo con diferencias</option>
+        <option value="iguales">Sin diferencias</option>
+        <option value="soloOdoo">Solo en Odoo</option>
+        <option value="sinOdoo">Sin planilla de Odoo</option>
+      </select>
+      <select id="orden" title="Orden">
+        <option value="reparto">Ordenar por reparto</option>
+        <option value="establecimiento">Ordenar por establecimiento</option>
+        <option value="diferencias">Más diferencias primero</option>
+      </select>
+      <button id="btnTema" title="Cambiar entre tema claro y oscuro">Tema oscuro</button>
+      <button id="btnAprendidas" title="Diferencias marcadas como no importantes">Aprendidas<span class="n" id="nAprendidas">0</span></button>
+      <button id="btnPedir" title="Elegir cualquier fecha o leer una nueva del Excel, sin chat">Cambiar fecha</button>
+      <button id="btnCargar" title="Cargar las planillas extraídas y el archivo de Odoo del día">Cargar archivos</button>
+      <button id="btnImprimir" title="Imprimir la comparación">Imprimir</button>
+      <button id="btnDescargar" title="Guardar una copia de esta app con los datos">Descargar HTML</button>
+      <button id="btnActualizar" title="Buscar actualizaciones">Actualizar app<span class="n" id="nActualizar" hidden>!</span></button>
+      <button id="btnRefrescarAbm" title="Leer la hoja DIARIO del ABM ya actualizado, sin editar el archivo">Actualizar ABM</button>
+      <a id="btnDiarioCompleto" href="DIARIO_completo.json" download
+         title="Descargar TODOS los registros de la hoja DIARIO (52 mil filas, sin filtros)"
+         style="display:inline-block;padding:6px 10px;border:1px solid #b9cde0;border-radius:6px;background:#eef4fb;color:#1f4f7a;font-size:12px;text-decoration:none">DIARIO completo</a>
+    </div>
+  </div>
+  <div id="chips"></div>
+</header>
+
+<section id="pedir" hidden>
+  <div class="pedir-grid">
+    <div class="pedir-campo">
+      <label for="inExcel">Excel fuente (ABM_Pedidos.xlsm)</label>
+      <input type="file" id="inExcel" accept=".xlsm,.xlsx,.xls">
+      <input type="file" id="inAbmRefresh" accept=".xlsm,.xlsx,.xls" hidden>
+    </div>
+    <div class="pedir-campo">
+      <label for="selFechas">Fechas disponibles en el Excel</label>
+      <select id="selFechas"><option value="">(cargá el Excel)</option></select>
+    </div>
+    <div class="pedir-campo">
+      <label for="inFecha">Fecha a traer</label>
+      <input type="date" id="inFecha">
+    </div>
+    <div class="pedir-campo">
+      <label for="inRazonSocial">Razón social</label>
+      <select id="inRazonSocial"><option value="(Todas)">(Todas)</option></select>
+    </div>
+    <div class="pedir-campo">
+      <label for="inTipoMenu">Tipo de menú</label>
+      <select id="inTipoMenu"><option value="(Todas)">(Todas)</option></select>
+    </div>
+    <div class="pedir-campo">
+      <label for="inAgrupador">Agrupador TM</label>
+      <select id="inAgrupador"><option value="(Todas)">(Todas)</option></select>
+    </div>
+  </div>
+  <p class="pedir-ayuda">Elegí una fecha del listado y las planillas cambian al instante: <b>no hace falta el chat ni cargar archivos</b>. Para una fecha nueva o con filtros, la app lee el Excel directamente, <b>sin ejecutar ni modificar la macro</b>; si no se carga solo, seleccioná la copia <b>datos/ABM_Pedidos.xlsm</b> una vez. En Odoo el campo <b>extra</b> equivale a las <b>observaciones</b> del Excel.</p>
+  <textarea id="pedidoTexto" readonly placeholder="El detalle de la extracción aparecerá acá..."></textarea>
+  <div class="pedir-acciones">
+    <button id="btnTraer">Traer del Excel</button>
+    <button id="btnDescargarJson" class="sec" disabled>Descargar JSON</button>
+    <button id="btnCerrarPedir" class="sec">Cerrar</button>
+    <span id="pedidoEstado">Cargando el Excel… si no se carga automáticamente, elegí el archivo arriba.</span>
+  </div>
+</section>
+
+<section id="carga" hidden>
+  <div class="carga-grid">
+    <label class="dropzone" id="dzJson" hidden>
+      <strong>Planillas extraídas del Excel (.json)</strong>
+      <span id="nomJson">Ya cargadas automáticamente para la fecha elegida</span>
+      <input type="file" id="inJson" accept=".json,application/json">
+    </label>
+    <label class="dropzone" id="dzOdoo">
+      <strong>Archivos de Odoo (.pdf, .xlsx, .xls, .csv)</strong>
+      <span id="nomOdoo">Arrastrá uno o varios archivos o hacé clic para elegirlos</span>
+      <input type="file" id="inOdoo" multiple accept=".pdf,.xlsx,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <div id="listaOdoo" class="uni" style="margin-top:6px;white-space:pre-wrap"></div>
+    </label>
+  </div>
+  <p class="carga-ayuda" id="cargaAuto">Planillas del Excel <b id="cargaFecha"></b> ya cargadas automáticamente. <b>Cargá uno o varios archivos de Odoo</b> (se pueden sumar de a tandas). Se comparan fecha, reparto, establecimiento, menú, cupo, producto, unidad, cantidad y <b>extra / observaciones</b>.</p>
+  <div class="carga-acciones">
+    <button id="btnComparar" disabled>Comparar con Odoo</button>
+    <button id="btnQuitarOdoo" class="sec">Quitar Odoo</button>
+    <button id="btnCerrarCarga" class="sec">Cerrar</button>
+    <div class="barra" id="barraCarga"><i></i></div>
+    <span id="cargaEstado">Planillas listas. Cargá uno o varios archivos de Odoo.</span>
+  </div>
+</section>
+
+<section id="actualizar" hidden>
+  <div class="act-grid">
+    <div class="act-info">
+      <strong>Actualizar la app</strong>
+      <p>Versión instalada: <b id="verInstalada">&mdash;</b></p>
+      <p>La app busca sola la versión nueva en la nube. También podés elegir a mano el archivo <b>.html</b>.</p>
+      <label class="act-url">
+        <span>Dirección de la nube</span>
+        <input type="url" id="inUrlNube" placeholder="https://...">
+      </label>
+      <div class="act-url-acciones">
+        <button id="btnGuardarUrl" type="button" class="sec">Guardar dirección</button>
+        <button id="btnBuscarAct" type="button" class="sec">Buscar actualización</button>
+      </div>
+      <div class="aviso-act" id="avisoActualizacion" hidden>
+        <span id="avisoTexto"></span>
+        <button id="btnActualizarSitio" type="button">Descargar actualización</button>
+      </div>
+    </div>
+    <div class="act-acciones">
+      <label class="dropzone" id="dzActualizar">
+        <strong>Archivo de la versión nueva (.html)</strong>
+        <span id="nomActualizar">Arrastrá el archivo acá o hacé clic para elegirlo</span>
+        <input type="file" id="inActualizar" accept=".html,.htm,text/html">
+      </label>
+      <div class="carga-acciones">
+        <button id="btnAplicarActualizacion" disabled>Aplicar actualización</button>
+        <button id="btnCerrarActualizar" class="sec">Cerrar</button>
+        <span id="actEstado"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="aprendidas" hidden>
+  <div class="apr-cab">
+    <div>
+      <strong>Diferencias marcadas como no importantes</strong>
+      <p>Tildá la casilla al lado de una diferencia para que la app la recuerde. Se guarda en este navegador y dentro del HTML al descargar.</p>
+    </div>
+    <div class="apr-acciones">
+      <button id="btnExportarAprendidas">Exportar</button>
+      <button id="btnImportarAprendidas">Importar</button>
+      <button id="btnBorrarAprendidas" title="Borra todas las diferencias aprendidas">Quitar todo lo aprendido</button>
+      <button id="btnCerrarAprendidas">Cerrar</button>
+      <input type="file" id="inAprendidas" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <div id="listaAprendidas"></div>
+</section>
+
+<div id="barraEstablecimiento">
+  <label for="filtroEstablecimiento">Filtrar establecimiento</label>
+  <input id="filtroEstablecimiento" type="search" placeholder="Escribí parte del establecimiento (EP 44, ES 12, LANUS...)">
+  <button id="btnLimpiarEst" type="button" hidden>Limpiar</button>
+  <span id="conteoEst"></span>
+</div>
+
+<main>
+  <aside>
+    <div class="aside-cab">
+      <strong>Repartos / planillas</strong>
+      <span id="contador"></span>
+    </div>
+    <div id="lista"></div>
+  </aside>
+  <section id="detalle"></section>
+</main>
+
+<script type="application/json" id="todasFechas">__TODAS__</script>
+<script type="application/json" id="datos">__DATOS__</script>
+<script type="application/json" id="aprendidasGuardadas">__APRENDIDAS__</script>
+<script>__XLSX__</script>
+<script>__EXTRACTOR__</script>
+<script>__MOTOR__</script>
+</body>
+</html>
