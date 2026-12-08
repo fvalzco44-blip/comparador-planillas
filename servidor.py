@@ -4,13 +4,12 @@
 - `/api/estado`     -> si el botón "Traer planillas del día" está configurado
 - `/api/traer?fecha=AAAA-MM-DD` -> planillas del día (base de pedidos + Odoo)
 
-La API pide una clave de acceso (variable CLAVE_ACCESO) en el encabezado
-`X-Clave`, porque la dirección web es pública y los datos no.
+La API no pide clave (decisión del 8-dic-2026): cualquiera que conozca la
+dirección web puede leer las planillas. Sólo lee; no modifica la base ni Odoo.
 """
 from __future__ import annotations
 
 import gzip
-import hmac
 import json
 import os
 import re
@@ -53,12 +52,6 @@ def _json(datos, estado: int = 200) -> Response:
     return Response(cuerpo, status=estado, headers=cabeceras)
 
 
-def _clave_ok() -> bool:
-    esperada = os.environ.get("CLAVE_ACCESO", "").strip()
-    recibida = (request.headers.get("X-Clave") or "").strip()
-    return bool(esperada) and hmac.compare_digest(esperada.encode(), recibida.encode())
-
-
 @app.get("/")
 def inicio():
     if not INDEX.exists():
@@ -74,17 +67,12 @@ def inicio():
 @app.get("/api/estado")
 def estado():
     conf = traer_directo.configurado()
-    conf["clave"] = bool(os.environ.get("CLAVE_ACCESO", "").strip())
-    conf["listo"] = conf["clave"] and (conf["excel"] or conf["odoo"])
+    conf["listo"] = conf["excel"] or conf["odoo"]
     return jsonify(conf)
 
 
 @app.get("/api/traer")
 def traer():
-    if not os.environ.get("CLAVE_ACCESO", "").strip():
-        return _json({"error": "El servidor no tiene configurada la clave de acceso (CLAVE_ACCESO)."}, 503)
-    if not _clave_ok():
-        return _json({"error": "Clave de acceso incorrecta."}, 401)
     fecha = (request.args.get("fecha") or "").strip()
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
         return _json({"error": "Fecha inválida (usar AAAA-MM-DD)."}, 400)

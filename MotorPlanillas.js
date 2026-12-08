@@ -2359,7 +2359,6 @@
   // INFORMES) y la matriz "Lista de Productos" de cada ola de Odoo. Acá sólo
   // se guardan por fecha y se comparan con el mismo motor que usa el PDF.
   var ODOO_DIRECTO = {};
-  var CLAVE_KEY = 'planillas.claveAcceso';
 
   function fechaTxtIso(iso) {
     var p = String(iso || '').split('-');
@@ -2399,15 +2398,13 @@
     return true;
   }
   function abrirTraerDia() {
-    var d = $('inTraerDesde'), h = $('inTraerHasta'), c = $('inTraerClave');
+    var d = $('inTraerDesde'), h = $('inTraerHasta');
     if (d && !d.value) { d.value = hoy(); }
     if (h && !h.value) { h.value = d.value; }
-    try { if (c && !c.value) { c.value = localStorage.getItem(CLAVE_KEY) || ''; } } catch (e) { }
     mostrar('traerDia');
   }
   async function traerPlanillasDia() {
     var desde = $('inTraerDesde').value, hasta = $('inTraerHasta').value || desde;
-    var clave = ($('inTraerClave').value || '').trim();
     var btn = $('btnTraerRango');
     if (location.protocol === 'file:') {
       estado('traerEstado', 'Este botón funciona en la versión web del comparador (no en el archivo abierto desde la PC).', true);
@@ -2415,8 +2412,6 @@
     }
     var fechas = fechasRango(desde, hasta);
     if (!fechas.length) { estado('traerEstado', 'Revisá las fechas: "Desde" no puede ser posterior a "Hasta".', true); return; }
-    if (!clave) { estado('traerEstado', 'Escribí la clave de acceso.', true); return; }
-    try { localStorage.setItem(CLAVE_KEY, clave); } catch (e) { }
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
     var traidas = [], avisos = [];
@@ -2424,10 +2419,9 @@
       for (var i = 0; i < fechas.length; i++) {
         var iso = fechas[i], txt = fechaTxtIso(iso);
         estado('traerEstado', 'Trayendo ' + txt + ' (' + (i + 1) + '/' + fechas.length + ')…');
-        var resp = await fetch('api/traer?fecha=' + iso, { headers: { 'X-Clave': clave }, cache: 'no-store' });
+        var resp = await fetch('api/traer?fecha=' + iso, { cache: 'no-store' });
         var j = null;
         try { j = await resp.json(); } catch (e) { j = null; }
-        if (resp.status === 401) { throw new Error('Clave de acceso incorrecta.'); }
         if (!resp.ok || !j) { throw new Error((j && j.error) || ('El servidor respondió ' + resp.status + '.')); }
         var tieneOdoo = !!(j.odoo && j.odoo.grilla && j.odoo.grilla.length);
         if (!j.excel && !tieneOdoo) { avisos.push(txt + ': sin planillas.'); continue; }
