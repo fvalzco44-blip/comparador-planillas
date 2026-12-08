@@ -557,6 +557,337 @@
   }
   @media print{ .columnas{position:static} }
 
+  /* ================= Identidad visual: vidrio sobre aurora =================
+     Todo sale de estas variables. Los valores base son los del tema claro (y los
+     de impresión); el tema oscuro los cambia sólo en pantalla. */
+  html[data-tema]{
+    --grad:linear-gradient(135deg,#7c5cff 0%,#3d7bff 52%,#1fc8e3 100%);
+    --grad-texto:linear-gradient(100deg,#5a3ff0,#2468f2 60%,#0a9dbb);
+    --aurora:
+      radial-gradient(900px 620px at 6% -12%,rgba(124,92,255,.50),transparent 62%),
+      radial-gradient(820px 560px at 102% -4%,rgba(31,200,227,.44),transparent 60%),
+      radial-gradient(900px 700px at 88% 108%,rgba(255,122,168,.42),transparent 60%),
+      radial-gradient(800px 600px at -4% 104%,rgba(61,123,255,.38),transparent 60%);
+    --bg:#e8ecf8; --txt:#141a2e; --suave:#5a6482; --tenue:#aeb6cc; --line:rgba(20,26,46,.09);
+    --azul:#3d6bff; --foco:#6d8dff; --rojo:#c62f2f; --verde:#178a4c; --ambar:#a36a00;
+    --vidrio:rgba(255,255,255,.50); --vidrio-fuerte:rgba(255,255,255,.72); --vidrio-suave:rgba(255,255,255,.34);
+    --barra-fija:rgba(250,251,255,.96);
+    --borde:rgba(255,255,255,.82); --borde-int:rgba(20,26,46,.08);
+    --sombra:0 12px 40px rgba(46,58,140,.14),inset 0 1px 0 rgba(255,255,255,.85);
+    --sombra-s:0 2px 10px rgba(46,58,140,.07);
+    --ctl:rgba(255,255,255,.62); --ctl-hover:rgba(255,255,255,.92); --ctl-bd:rgba(20,26,46,.13); --ctl-bd-hover:rgba(20,26,46,.24);
+    --cab:rgba(92,108,180,.10);
+    --activo:linear-gradient(90deg,rgba(124,92,255,.22),rgba(61,123,255,.09));
+    --t-rojo:rgba(229,57,53,.11); --x-rojo:#b3261e; --b-rojo:rgba(229,57,53,.30);
+    --t-ambar:rgba(240,160,20,.16); --x-ambar:#855600; --b-ambar:rgba(214,140,10,.38);
+    --t-azul:rgba(61,107,255,.11); --x-azul:#1f4fd6; --b-azul:rgba(61,107,255,.32);
+    --t-lila:rgba(140,80,220,.12); --x-lila:#6a30b5; --b-lila:rgba(140,80,220,.30);
+    --t-verde:rgba(30,160,90,.13); --x-verde:#146c3b;
+    --t-gris:rgba(90,100,130,.09); --x-gris:#7a849f;
+    --fila-dif:rgba(255,196,60,.13);
+    --opcion-bg:#fff; --opcion-tx:#141a2e;
+    --desenfoque:blur(22px) saturate(1.7);
+    --r:18px; --r-m:14px; --r-s:10px;
+    --panel:var(--vidrio-fuerte);
+    background:var(--aurora),var(--bg);background-attachment:fixed;
+  }
+  @media screen{
+    html[data-tema="oscuro"]{
+      --grad-texto:linear-gradient(100deg,#c9bcff,#93baff 55%,#7fe3f5);
+      --aurora:
+        radial-gradient(1100px 720px at 8% -10%,rgba(124,92,255,.74),transparent 62%),
+        radial-gradient(900px 620px at 100% 0%,rgba(31,200,227,.46),transparent 60%),
+        radial-gradient(1000px 760px at 86% 104%,rgba(226,72,160,.52),transparent 60%),
+        radial-gradient(900px 660px at 0% 100%,rgba(47,110,255,.58),transparent 60%),
+        radial-gradient(760px 520px at 52% 46%,rgba(99,102,241,.26),transparent 65%);
+      --bg:#070a17; --txt:#eef1fc; --suave:#a0a9cb; --tenue:#58628c; --line:rgba(255,255,255,.08);
+      --azul:#7ea2ff; --foco:#8fa8ff; --rojo:#ff7b72; --verde:#4fd08a; --ambar:#f2b759;
+      --vidrio:rgba(16,20,46,.38); --vidrio-fuerte:rgba(255,255,255,.06); --vidrio-suave:rgba(255,255,255,.035);
+      --barra-fija:rgba(30,35,74,.96);
+      --borde:rgba(255,255,255,.13); --borde-int:rgba(255,255,255,.08);
+      --sombra:0 14px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.09);
+      --sombra-s:0 2px 12px rgba(0,0,0,.20);
+      --ctl:rgba(255,255,255,.07); --ctl-hover:rgba(255,255,255,.15); --ctl-bd:rgba(255,255,255,.15); --ctl-bd-hover:rgba(255,255,255,.30);
+      --cab:rgba(255,255,255,.06);
+      --activo:linear-gradient(90deg,rgba(124,92,255,.38),rgba(61,123,255,.14));
+      --t-rojo:rgba(255,105,97,.16); --x-rojo:#ffa199; --b-rojo:rgba(255,105,97,.38);
+      --t-ambar:rgba(255,190,70,.15); --x-ambar:#ffd085; --b-ambar:rgba(255,190,70,.36);
+      --t-azul:rgba(110,160,255,.17); --x-azul:#a9c8ff; --b-azul:rgba(110,160,255,.40);
+      --t-lila:rgba(180,130,255,.17); --x-lila:#d6baff; --b-lila:rgba(180,130,255,.38);
+      --t-verde:rgba(70,220,140,.14); --x-verde:#86e6b1;
+      --t-gris:rgba(160,170,210,.10); --x-gris:#8c96b8;
+      --fila-dif:rgba(255,190,70,.10);
+      --opcion-bg:#171c38; --opcion-tx:#eef1fc;
+    }
+  }
+  /* Sin desenfoque disponible, el vidrio se vuelve casi opaco para que se lea igual. */
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    html[data-tema]{--vidrio:rgba(255,255,255,.92);--barra-fija:#fff}
+    @media screen{ html[data-tema="oscuro"]{--vidrio:rgba(18,22,48,.94);--barra-fija:#1e244a} }
+  }
+
+  html[data-tema] body{
+    background:transparent;padding:12px;gap:12px;
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  }
+  html[data-tema] main{gap:12px}
+
+  /* Superficies de vidrio: pocas y grandes, para que el desenfoque no pese. */
+  html[data-tema] header,
+  html[data-tema] aside,
+  html[data-tema] #detalle,
+  html[data-tema] #barraEstablecimiento,
+  html[data-tema] #pedir,
+  html[data-tema] #traerDia,
+  html[data-tema] #carga,
+  html[data-tema] #actualizar,
+  html[data-tema] #aprendidas{
+    background:var(--vidrio);color:var(--txt);border:1px solid var(--borde);border-radius:var(--r);
+    box-shadow:var(--sombra);-webkit-backdrop-filter:var(--desenfoque);backdrop-filter:var(--desenfoque);
+  }
+  html[data-tema] header{padding:12px 16px}
+  html[data-tema] aside{overflow:hidden}
+  html[data-tema] #barraEstablecimiento{border-radius:var(--r-m);padding:8px 14px}
+  html[data-tema] #pedir,html[data-tema] #traerDia,html[data-tema] #carga,
+  html[data-tema] #actualizar,html[data-tema] #aprendidas{padding:14px 16px}
+
+  /* Marca: símbolo propio y título con el degradado de la identidad. */
+  html[data-tema] .marca{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;flex:1 1 230px;min-width:0}
+  html[data-tema] .marca p{max-width:100%}
+  html[data-tema] .acciones{flex:0 1 auto}
+  html[data-tema] .eq-est-sel{padding:5px 8px;max-width:38%}
+  html[data-tema] .marca::before{
+    content:"";grid-row:1 / span 2;width:38px;height:38px;border-radius:12px;
+    background:
+      linear-gradient(#fff,#fff) 10px 13px/18px 3px no-repeat,
+      linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,.75)) 10px 22px/11px 3px no-repeat,
+      var(--grad);
+    box-shadow:0 8px 22px rgba(92,96,255,.40),inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  html[data-tema] .marca h1{
+    font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:19px;font-weight:700;letter-spacing:-.01em;
+    background:var(--grad-texto);-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  html[data-tema] .marca p{color:var(--suave)}
+  html[data-tema] .fecha-rapida,
+  html[data-tema] .pedir-campo label,
+  html[data-tema] #barraEstablecimiento label{color:var(--suave)}
+  html[data-tema] .botones .sep{background:var(--ctl-bd)}
+  html[data-tema] #chips{margin-top:10px}
+
+  /* Campos */
+  html[data-tema] .acciones input,
+  html[data-tema] .acciones select,
+  html[data-tema] .fecha-rapida select,
+  html[data-tema] .pedir-campo input,
+  html[data-tema] .pedir-campo select,
+  html[data-tema] #barraEstablecimiento input,
+  html[data-tema] .eq-est-sel,
+  html[data-tema] .act-url input,
+  html[data-tema] #pedidoTexto{
+    background:var(--ctl);border:1px solid var(--ctl-bd);border-radius:var(--r-s);color:var(--txt);padding:7px 10px;
+  }
+  html[data-tema] option{background:var(--opcion-bg);color:var(--opcion-tx)}
+  html[data-tema] ::placeholder{color:var(--suave);opacity:.85}
+  html[data-tema] input:focus-visible,html[data-tema] select:focus-visible,html[data-tema] textarea:focus-visible{
+    border-color:var(--foco);box-shadow:0 0 0 3px rgba(124,92,255,.26);
+  }
+
+  /* Botones secundarios: vidrio. */
+  html[data-tema] .acciones button,
+  html[data-tema] .acciones .btn-enlace,
+  html[data-tema] .pedir-acciones button.sec,
+  html[data-tema] .carga-acciones button.sec,
+  html[data-tema] #barraEstablecimiento button,
+  html[data-tema] .eq-est-aplicar,
+  html[data-tema] .apr-acciones button,
+  html[data-tema] .apr-borrar-una,
+  html[data-tema] .navegacion button,
+  html[data-tema] .act-url-acciones button.sec{
+    background:var(--ctl);border:1px solid var(--ctl-bd);color:var(--txt);border-radius:var(--r-s);
+  }
+  html[data-tema] .acciones button,html[data-tema] .acciones .btn-enlace{padding:7px 12px}
+  /* Botón principal: el degradado de la marca, uno por pantalla. */
+  html[data-tema] .acciones #btnTraerDia,
+  html[data-tema] .btn-primario,
+  html[data-tema] .pedir-acciones button:not(.sec),
+  html[data-tema] .carga-acciones button:not(.sec),
+  html[data-tema] .act-url-acciones button:not(.sec){
+    background:var(--grad);border:0;color:#fff;font-weight:600;border-radius:var(--r-s);
+    box-shadow:0 6px 20px rgba(92,96,255,.38),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  html[data-tema] .acciones #btnTraerDia{padding:8px 14px}
+  html[data-tema] .btn-primario{padding:10px 18px;font-size:13px;border-radius:12px}
+  html[data-tema] button[aria-busy="true"]::before{border-color:rgba(255,255,255,.4);border-top-color:#fff}
+  html[data-tema] #btnAprendidas .n{background:var(--grad);color:#fff}
+  html[data-tema] #btnAprendidas.con-reglas,
+  html[data-tema] #btnAprendidas.con-reglas:hover{background:var(--t-lila);border-color:var(--b-lila);color:var(--x-lila)}
+  html[data-tema] #btnActualizar.hay-actualizacion{background:var(--t-ambar);border-color:var(--b-ambar);color:var(--x-ambar)}
+  button:not(.item),.btn-enlace{transition:background-color .12s ease,border-color .12s ease,color .12s ease,filter .12s ease,transform .12s var(--ease-out)}
+  @media (hover:hover) and (pointer:fine){
+    html[data-tema] .acciones button:hover,
+    html[data-tema] .acciones .btn-enlace:hover,
+    html[data-tema] .pedir-acciones button.sec:hover,
+    html[data-tema] .carga-acciones button.sec:hover,
+    html[data-tema] #barraEstablecimiento button:hover,
+    html[data-tema] .eq-est-aplicar:hover,
+    html[data-tema] .apr-acciones button:hover,
+    html[data-tema] .apr-borrar-una:hover,
+    html[data-tema] .navegacion button:hover:not(:disabled),
+    html[data-tema] .act-url-acciones button.sec:hover{background:var(--ctl-hover);border-color:var(--ctl-bd-hover);color:var(--txt)}
+    html[data-tema] .acciones #btnTraerDia:hover,
+    html[data-tema] .btn-primario:hover,
+    html[data-tema] .pedir-acciones button:not(.sec):hover:not(:disabled),
+    html[data-tema] .carga-acciones button:not(.sec):hover:not(:disabled){background:var(--grad);color:#fff;filter:brightness(1.1) saturate(1.08)}
+    html[data-tema] .item:hover{background:var(--ctl)}
+  }
+
+  /* Etiquetas y estados: tintes translúcidos en vez de colores planos. */
+  html[data-tema] .chip{background:var(--ctl);border-color:var(--ctl-bd);color:var(--txt);padding:3px 10px}
+  html[data-tema] .chip b{font-weight:700}
+  html[data-tema] .chip .op{color:var(--suave)}
+  html[data-tema] .chip.suave,html[data-tema] .chip.ign{background:var(--vidrio-suave);color:var(--suave)}
+  html[data-tema] .chip.rojo,html[data-tema] .chip.malo{background:var(--t-rojo);border-color:var(--b-rojo);color:var(--x-rojo)}
+  html[data-tema] .chip.malo b{color:var(--x-rojo)}
+  html[data-tema] .chip.ambar{background:var(--t-ambar);border-color:var(--b-ambar);color:var(--x-ambar)}
+  html[data-tema] .codigo{background:var(--ctl);border-color:var(--ctl-bd);color:var(--suave)}
+  html[data-tema] .estado.dif,html[data-tema] .item .cuenta{background:var(--t-rojo);color:var(--x-rojo)}
+  html[data-tema] .estado.ok{background:var(--t-verde);color:var(--x-verde)}
+  html[data-tema] .estado.sin{background:var(--t-lila);color:var(--x-lila)}
+  html[data-tema] .estado.solo{background:var(--t-azul);color:var(--x-azul)}
+  html[data-tema] .cant.malo,html[data-tema] .m.c-cant{background:var(--t-rojo);color:var(--x-rojo)}
+  html[data-tema] .uni.malo,html[data-tema] .m.c-uni{background:var(--t-ambar);color:var(--x-ambar)}
+  html[data-tema] .prod.malo,html[data-tema] .m.c-desc{background:var(--t-azul);color:var(--x-azul)}
+  html[data-tema] .m.fal{background:var(--t-lila);color:var(--x-lila)}
+  html[data-tema] .m.ign{background:var(--t-gris);color:var(--x-gris)}
+  html[data-tema] .m.igual,html[data-tema] .celda.vacia,html[data-tema] .meta-fila .mk{color:var(--tenue)}
+  html[data-tema] .meta-fila.dif .mk,
+  html[data-tema] .meta-fila.dif>span:nth-child(2),
+  html[data-tema] .meta-fila.dif>span:nth-child(4),
+  html[data-tema] .apr-txt b{color:var(--x-rojo)}
+  html[data-tema] .aviso,html[data-tema] .dieta{background:var(--t-lila);border-color:var(--b-lila);color:var(--x-lila);border-radius:var(--r-m)}
+  html[data-tema] .dieta h3,html[data-tema] #productosOdoo summary,html[data-tema] .apr-tipo{color:var(--x-lila)}
+  html[data-tema] .menu-cmp>summary{color:var(--x-azul)}
+  html[data-tema] .aviso-act{background:var(--t-ambar);border-color:var(--b-ambar);color:var(--x-ambar);border-radius:var(--r-s)}
+
+  /* Lista de repartos */
+  html[data-tema] .aside-cab{padding:12px 14px;border-bottom-color:var(--line)}
+  html[data-tema] .aside-cab strong{font-size:13px;letter-spacing:-.005em}
+  html[data-tema] #lista{padding:6px}
+  html[data-tema] .item{border-radius:var(--r-s);padding:8px 10px}
+  html[data-tema] .item.activo{background:var(--activo);box-shadow:inset 3px 0 0 #7c5cff}
+  html[data-tema] .punto{background:#8d97b5;box-shadow:0 0 0 3px rgba(141,151,181,.18)}
+  html[data-tema] .item.dif .punto{background:#f0524b;box-shadow:0 0 0 3px rgba(240,82,75,.20)}
+  html[data-tema] .item.ok .punto{background:#22b866;box-shadow:0 0 0 3px rgba(34,184,102,.20)}
+  html[data-tema] .item.sin .punto{background:#a35cf0;box-shadow:0 0 0 3px rgba(163,92,240,.20)}
+  html[data-tema] .item.solo .punto{background:#3d8bff;box-shadow:0 0 0 3px rgba(61,139,255,.20)}
+
+  /* Detalle */
+  html[data-tema] .titulo-colegio h2{
+    font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:24px;font-weight:700;letter-spacing:-.02em;
+  }
+  html[data-tema] h3.bloque{color:var(--txt);font-size:13px;letter-spacing:.5px;margin-top:22px}
+  html[data-tema] h4.bloque,html[data-tema] .po-tabs summary{color:var(--suave)}
+  html[data-tema] .tabla,
+  html[data-tema] .meta,
+  html[data-tema] .otras,
+  html[data-tema] .po-lista,
+  html[data-tema] #productosOdooLista,
+  html[data-tema] .vacio-bloque,
+  html[data-tema] .apr-lista{
+    background:var(--vidrio-fuerte);border:1px solid var(--borde-int);border-radius:var(--r-m);box-shadow:var(--sombra-s);
+  }
+  html[data-tema] .fila,html[data-tema] .meta-fila,html[data-tema] .otra,
+  html[data-tema] .po-fila,html[data-tema] .apr-item{border-bottom-color:var(--line)}
+  html[data-tema] .fila .celda:nth-child(3){border-left-color:var(--line)}
+  html[data-tema] .marcas{border-left-color:var(--line);border-right-color:var(--line)}
+  html[data-tema] .otra>span,html[data-tema] .meta-fila>span,html[data-tema] .po-fila>span{border-right-color:var(--line)}
+  html[data-tema] .otra.cab,html[data-tema] .meta-fila.cab,html[data-tema] .po-fila.cab{background:var(--cab);color:var(--suave)}
+  html[data-tema] .fila.con-dif,html[data-tema] .meta-fila.dif,html[data-tema] .po-fila.solo{background:var(--fila-dif)}
+  html[data-tema] .fila.ignorada,html[data-tema] .meta-fila.ign,html[data-tema] .otra.ign{background:var(--t-gris)}
+  html[data-tema] .fila.ignorada .cant,html[data-tema] .fila.ignorada .uni,html[data-tema] .fila.ignorada .prod,
+  html[data-tema] .otra.ign,html[data-tema] .meta-fila.ign .mk,
+  html[data-tema] .meta-fila.ign>span:nth-child(2),html[data-tema] .meta-fila.ign>span:nth-child(4){color:var(--x-gris)}
+  html[data-tema] .cant{color:var(--txt)}
+  html[data-tema] .noimp{color:var(--suave)}
+  html[data-tema] .subbloque-tit{
+    background:var(--cab);border-color:var(--borde-int);color:var(--txt);border-radius:var(--r-s);
+    padding:7px 10px 7px 13px;box-shadow:inset 3px 0 0 #7c5cff;
+  }
+  /* Excel / Odoo: una sola barra esmerilada que flota sobre las filas al bajar. */
+  html[data-tema] .columnas{
+    top:-12px;padding:0;color:var(--suave);background:var(--barra-fija);border:1px solid var(--borde-int);
+    border-radius:var(--r-s);box-shadow:var(--sombra-s);margin-bottom:8px;
+    -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  }
+  html[data-tema] .columnas>div{background:transparent;border:0;padding:8px 12px}
+
+  /* Paneles de carga, actualización y aprendidas */
+  html[data-tema] .pedir-ayuda,html[data-tema] .carga-ayuda,html[data-tema] .act-info,
+  html[data-tema] .act-info .nota,html[data-tema] .act-url,html[data-tema] .apr-cab p,html[data-tema] .apr-donde{color:var(--suave)}
+  html[data-tema] .act-info strong,html[data-tema] .act-url>span,html[data-tema] .apr-cab strong,
+  html[data-tema] .dropzone strong{color:var(--txt)}
+  html[data-tema] .dropzone{background:var(--vidrio-suave);border-color:var(--ctl-bd-hover);border-radius:var(--r-m)}
+  html[data-tema] .dropzone:hover{border-color:var(--b-azul)}
+  html[data-tema] .dropzone.activo,html[data-tema] .dropzone.con-archivo{background:var(--t-azul);border-color:var(--b-azul)}
+  html[data-tema] .excel-chip{background:var(--ctl);border-color:var(--ctl-bd);color:var(--txt)}
+  html[data-tema] .barra{background:var(--cab)}
+  html[data-tema] .barra>i{background:var(--grad)}
+
+  /* Estado vacío: el símbolo de la marca, grande. */
+  html[data-tema] .vacio{padding:11vh 24px 40px}
+  html[data-tema] .vacio:has(strong)::before{
+    content:"";display:block;width:64px;height:64px;margin:0 auto 18px;border-radius:20px;
+    background:
+      linear-gradient(#fff,#fff) 17px 23px/30px 5px no-repeat,
+      linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,.75)) 17px 37px/18px 5px no-repeat,
+      var(--grad);
+    box-shadow:0 14px 36px rgba(92,96,255,.42),inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  html[data-tema] .vacio strong{font-size:18px;font-weight:700;letter-spacing:-.01em}
+  html[data-tema] .vacio p{font-size:13px;margin-bottom:18px}
+
+  html[data-tema] #lista,html[data-tema] #detalle,html[data-tema] #carga,html[data-tema] #aprendidas{scrollbar-color:var(--ctl-bd-hover) transparent}
+
+  /* Al abrir, las tres piezas principales llegan en orden. Pasa una sola vez. */
+  html[data-tema] header,html[data-tema] aside,html[data-tema] #detalle{transition:opacity .45s var(--ease-out),transform .45s var(--ease-out)}
+  html[data-tema] aside{transition-delay:.05s}
+  html[data-tema] #detalle{transition-delay:.1s}
+  @starting-style{
+    html[data-tema] header,html[data-tema] aside,html[data-tema] #detalle{opacity:0;transform:translateY(10px)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    @starting-style{ html[data-tema] header,html[data-tema] aside,html[data-tema] #detalle{transform:none} }
+  }
+  @media (max-width:860px){
+    html[data-tema] body{padding:8px;gap:8px}
+    html[data-tema] main{gap:8px}
+    /* En el celular la página entera se desplaza: el detalle no queda aplastado bajo el encabezado. */
+    html[data-tema],html[data-tema] body{height:auto;min-height:100%}
+    html[data-tema] body{overflow:visible}
+    html[data-tema] main{flex:0 0 auto}
+    html[data-tema] #detalle{overflow:visible;padding:14px 12px 28px;-webkit-backdrop-filter:none;backdrop-filter:none}
+    html[data-tema] .columnas{position:static}
+    html[data-tema] .eq-est-sel{max-width:100%}
+    /* Las tablas anchas se deslizan de costado en vez de apilar las letras. */
+    html[data-tema] .menu-cmp .meta,html[data-tema] .otras,html[data-tema] .po-lista,html[data-tema] #productosOdooLista{overflow-x:auto}
+    html[data-tema] .menu-cmp .meta-fila{min-width:640px}
+    html[data-tema] .otra{min-width:560px}
+    html[data-tema] .po-fila{min-width:900px}
+    html[data-tema] .marca::before{width:32px;height:32px;border-radius:10px;background-position:8px 11px,8px 19px,0 0;background-size:16px 3px,10px 3px,auto}
+  }
+  /* Papel: sin fondo, sin vidrio, sin sombras. */
+  @media print{
+    html[data-tema]{
+      background:#fff;color-scheme:light;--txt:#111;--suave:#555;--tenue:#b9c2cc;--line:#e6eaf0;--borde-int:#dce2ea;
+      --vidrio:#fff;--vidrio-fuerte:#fff;--vidrio-suave:#fff;--barra-fija:#fff;--cab:#eef1f5;--sombra:none;--sombra-s:none;
+    }
+    html[data-tema] body{padding:0;gap:0}
+    html[data-tema] *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+    html[data-tema] #detalle{border:0;border-radius:0;padding:0}
+    html[data-tema] .columnas{position:static}
+  }
+
   /* regla general: cualquier panel oculto debe desaparecer, inclusive los badges con display propio */
   [hidden]{display:none!important}
 </style>
