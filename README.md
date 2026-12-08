@@ -65,6 +65,11 @@ En la versión web, el botón **Traer planillas del día** pide **Desde / Hasta*
 - **Odoo:** lee la matriz "Lista de Productos" de cada ola no cancelada del día
   (campo `lista_productos_html` de `stock.picking.batch`), la misma del PDF.
 - Cada día queda comparado con el motor de siempre y se elige en el selector **Fecha**.
+- El producto de Odoo se toma con su **nombre completo** (la matriz lo trae en el
+  `title` de cada columna); en el PDF sale cortado con `...` y productos distintos
+  quedan con el mismo nombre.
+- En la web con servidor se esconden los botones de la versión de escritorio
+  (Cambiar fecha, Cargar archivos, Descargar HTML, Actualizar app, Actualizar ABM).
 - Todo es **sólo lectura**: no modifica la base ni Odoo.
 
 Variables que hay que cargar en Railway (nunca van en el repo):

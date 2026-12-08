@@ -973,7 +973,9 @@
       (f.columnas || []).forEach(function (c) {
         // En el PDF la unidad es la presentacion (1KG, 300G, Unidades...).
         var unidadPdfN = norm(c.unidad || '');
-        var nombreN = norm(c.columna || c.producto || '');
+        // Odoo directo trae el nombre completo del producto (en el PDF sale cortado con "...").
+        var nombreFull = c.producto_completo || c.columna || c.producto || '';
+        var nombreN = norm(nombreFull);
         var unidad = 'UN';
         var cantidad = c.cantidad;
         var cantidadEq = c.cantidadEq;
@@ -997,7 +999,7 @@
           establecimiento: f.establecimiento,
           menu: f.menu,
           cupo: f.cupo,
-          producto: c.columna || c.producto,
+          producto: nombreFull,
           columna: c.columna,
           unidad: unidad,
           unidadPdf: c.unidad,
@@ -2292,7 +2294,12 @@
         if (!TODAS[iso]) { opciones.push({ value: iso, texto: f + ' (del Excel)' }); }
       });
     }
-    opciones.push({ value: '__excel__', texto: 'Otra fecha (leer el Excel)…' });
+    // En la web con servidor las fechas se traen con el botón: no se ofrece leer el Excel.
+    if (!document.documentElement.hasAttribute('data-servidor')) {
+      opciones.push({ value: '__excel__', texto: 'Otra fecha (leer el Excel)…' });
+    } else if (!opciones.length) {
+      opciones.push({ value: '', texto: 'Todavía sin planillas' });
+    }
     ['selFechas', 'selFechaRapida'].forEach(function (id) {
       var sel = $(id);
       if (!sel) { return; }

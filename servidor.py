@@ -56,7 +56,9 @@ def _json(datos, estado: int = 200) -> Response:
 def inicio():
     if not INDEX.exists():
         return Response("La app todavía no fue generada (generar_app.py).", status=503)
-    cuerpo = INDEX.read_bytes()
+    # La marca data-servidor le avisa a la app que acá hay botón "Traer planillas del día":
+    # esconde los botones que sólo sirven en la versión de escritorio.
+    cuerpo = INDEX.read_bytes().replace(b'<html lang="es">', b'<html lang="es" data-servidor="1">', 1)
     cabeceras = {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache"}
     if "gzip" in (request.headers.get("Accept-Encoding") or ""):
         cuerpo = gzip.compress(cuerpo, 5)

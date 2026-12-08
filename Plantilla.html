@@ -1001,6 +1001,10 @@
   }
   @media print{ #zonaCab{display:none!important} }
 
+  /* En la web con servidor sólo quedan los botones que se usan ahí: lo demás es de la versión de escritorio. */
+  html[data-servidor] #btnPedir,html[data-servidor] #btnCargar,html[data-servidor] #btnDescargar,
+  html[data-servidor] #btnActualizar,html[data-servidor] #btnRefrescarAbm{display:none!important}
+
   /* regla general: cualquier panel oculto debe desaparecer, inclusive los badges con display propio */
   [hidden]{display:none!important}
 </style>
