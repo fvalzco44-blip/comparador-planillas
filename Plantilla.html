@@ -419,6 +419,13 @@
   .pedir-ayuda{margin:8px 0 0;font-size:11.5px;color:#4b5a6b;line-height:1.45;max-width:900px}
   #pedidoEstado{font-size:12px;color:var(--suave)}
   #pedidoEstado.error{color:var(--rojo)}
+
+  /* ---------- Traer planillas del día (base de pedidos + Odoo) ---------- */
+  #traerDia{flex:0 0 auto;background:#eef4fb;border-bottom:1px solid var(--line);padding:12px 16px}
+  #traerDia[hidden]{display:none}
+  #traerEstado{font-size:12px;color:var(--suave);white-space:pre-line}
+  #traerEstado.error{color:var(--rojo)}
+  html[data-tema="oscuro"] #traerDia{background:#18212b;border-bottom-color:var(--line)}
   html[data-tema="oscuro"] #pedir{background:#18212b;border-bottom-color:var(--line)}
   html[data-tema="oscuro"] .pedir-campo label{color:#9aa7b4}
   html[data-tema="oscuro"] .pedir-campo input,
@@ -514,6 +521,7 @@
       </select>
       <button id="btnTema" title="Cambiar entre tema claro y oscuro">Tema oscuro</button>
       <button id="btnAprendidas" title="Diferencias marcadas como no importantes">Aprendidas<span class="n" id="nAprendidas">0</span></button>
+      <button id="btnTraerDia" title="Traer las planillas del día o de un rango de fechas, sin cargar archivos">Traer planillas del día</button>
       <button id="btnPedir" title="Elegir cualquier fecha o leer una nueva del Excel, sin chat">Cambiar fecha</button>
       <button id="btnCargar" title="Cargar las planillas extraídas y el archivo de Odoo del día">Cargar archivos</button>
       <button id="btnImprimir" title="Imprimir la comparación">Imprimir</button>
@@ -563,6 +571,29 @@
     <button id="btnDescargarJson" class="sec" disabled>Descargar JSON</button>
     <button id="btnCerrarPedir" class="sec">Cerrar</button>
     <span id="pedidoEstado">Cargando el Excel… si no se carga automáticamente, elegí el archivo arriba.</span>
+  </div>
+</section>
+
+<section id="traerDia" hidden>
+  <div class="pedir-grid">
+    <div class="pedir-campo">
+      <label for="inTraerDesde">Desde</label>
+      <input type="date" id="inTraerDesde">
+    </div>
+    <div class="pedir-campo">
+      <label for="inTraerHasta">Hasta</label>
+      <input type="date" id="inTraerHasta">
+    </div>
+    <div class="pedir-campo">
+      <label for="inTraerClave">Clave de acceso</label>
+      <input type="password" id="inTraerClave" autocomplete="off" placeholder="Se recuerda en este navegador">
+    </div>
+  </div>
+  <p class="pedir-ayuda">Trae las planillas de cada día del rango <b>sin cargar archivos</b>: los pedidos salen de la misma base que usa <b>ABM_Pedidos</b> y las olas se leen directo de <b>Odoo</b> (Lista de Productos). Al terminar, cada día queda comparado y se elige en el selector <b>Fecha</b>. No modifica nada: sólo lee.</p>
+  <div class="pedir-acciones">
+    <button id="btnTraerRango">Traer planillas</button>
+    <button id="btnCerrarTraer" class="sec">Cerrar</button>
+    <span id="traerEstado">Elegí el día (o un rango) y clic en Traer planillas.</span>
   </div>
 </section>
 

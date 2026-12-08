@@ -68,6 +68,26 @@ def main() -> None:
     (SALIDA.parent / "diario_completo.json").write_text(volcado_txt, encoding="utf-8")
     (BASE / "salidas" / "DIARIO_completo.json").write_text(volcado_txt, encoding="utf-8")
 
+    wb.close()
+    repartos_diario = {texto(get_valor(r, "reparto")) for r in registros_diario}
+    print("DIARIO (caché completo): registros=%s fechas=%s repartos=%s" % (
+        len(registros_diario), len(fechas_diario), len(repartos_diario)))
+
+    # Todos los JSON salen exclusivamente de DIARIO.
+    por_iso = armar_planillas(registros_diario, lambda r, k: get_valor(r, k), RUTA_EXCEL.name)
+    SALIDA.mkdir(parents=True, exist_ok=True)
+    for iso, datos in por_iso.items():
+        dest = SALIDA / f"{iso}.json"
+        dest.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"{iso}  planillas={datos['resumen']['planillas']}  filas={datos['resumen']['filas']}")
+
+
+def armar_planillas(registros, get, nombre_excel: str) -> dict[str, dict]:
+    """Arma el JSON de planillas de cada fecha a partir de registros de BasePedidos.
+
+    `registros` puede venir del caché de DIARIO (Excel) o de la base de datos
+    (misma consulta que llena BASE DE INFORMES). Devuelve {fecha_iso: datos}.
+    """
     por_fecha: dict[str, list[tuple[str, dict]]] = defaultdict(list)
     razones: dict[str, set[str]] = defaultdict(set)
     azucar: dict[str, dict[tuple, dict]] = defaultdict(dict)
@@ -228,13 +248,7 @@ def main() -> None:
             if rs:
                 razones[f].add(rs)
 
-    # Todos los JSON salen exclusivamente de DIARIO.
-    procesar(registros_diario, lambda r, k: get_valor(r, k))
-
-    wb.close()
-    repartos_diario = {texto(get_valor(r, "reparto")) for r in registros_diario}
-    print("DIARIO (caché completo): registros=%s fechas=%s repartos=%s" % (
-        len(registros_diario), len(fechas_diario), len(repartos_diario)))
+    procesar(registros, get)
 
     for martes_iso, agg in azucar.items():
         f = fecha_txt(martes_iso)
@@ -245,7 +259,7 @@ def main() -> None:
             reparto = v.pop("_reparto")
             por_fecha[f].append((reparto, v))
 
-    SALIDA.mkdir(parents=True, exist_ok=True)
+    salida: dict[str, dict] = {}
     for f, items in sorted(por_fecha.items(), key=lambda kv: fecha_iso(kv[0])):
         iso = fecha_iso(f)
         por_reparto: dict[str, list[dict]] = defaultdict(list)
@@ -277,7 +291,7 @@ def main() -> None:
             "fecha": iso,
             "fecha_txt": f,
             "generado": datetime.now().strftime("%d/%m/%Y %H:%M"),
-            "excel": RUTA_EXCEL.name,
+            "excel": nombre_excel,
             "filtros": {"razon_social": "(Todas)", "tipo_menu": "(Todas)", "agrupador": "(Todas)"},
             "razones_sociales": sorted(razones[f]),
             "resumen": {
@@ -288,9 +302,8 @@ def main() -> None:
             },
             "planillas": planes,
         }
-        dest = SALIDA / f"{iso}.json"
-        dest.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"{iso}  planillas={len(planes)}  filas={total}")
+        salida[iso] = datos
+    return salida
 
 
 if __name__ == "__main__":

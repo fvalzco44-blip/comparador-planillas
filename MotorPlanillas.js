@@ -2252,7 +2252,9 @@
 
   // ---------- paneles y acciones ----------
   function mostrar(id) {
-    ['pedir', 'carga', 'actualizar', 'aprendidas'].forEach(function (x) { $(x).hidden = x !== id; });
+    ['pedir', 'traerDia', 'carga', 'actualizar', 'aprendidas'].forEach(function (x) {
+      var el = $(x); if (el) { el.hidden = x !== id; }
+    });
   }
   function estado(id, txt, error) {
     var el = $(id); if (!el) { return; }
@@ -2337,7 +2339,113 @@
     $('btnDescargarJson').disabled = false;
     aplicarDatos(copia, 'Planillas del ' + copia.fecha_txt + ' listas: ' + r.planillas +
       ' planillas y ' + r.filas + ' filas. Sin chat y sin cargar archivos.');
+    // Si el día se trajo con "Traer planillas del día", Odoo ya está: se compara solo.
+    if (compararConOdooDirecto(iso)) { mostrar(null); return; }
     prepararCargaOdoo();
+  }
+
+  // ---------- Traer planillas del día (base de pedidos + Odoo, sin archivos) ----------
+  // El servidor web lee los pedidos de la base (misma consulta que BASE DE
+  // INFORMES) y la matriz "Lista de Productos" de cada ola de Odoo. Acá sólo
+  // se guardan por fecha y se comparan con el mismo motor que usa el PDF.
+  var ODOO_DIRECTO = {};
+  var CLAVE_KEY = 'planillas.claveAcceso';
+
+  function fechaTxtIso(iso) {
+    var p = String(iso || '').split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(iso || '');
+  }
+  function fechasRango(desde, hasta) {
+    var out = [], a = new Date(desde + 'T12:00:00'), b = new Date(hasta + 'T12:00:00');
+    if (isNaN(a.getTime()) || isNaN(b.getTime()) || b < a) { return out; }
+    for (var d = a; d <= b && out.length < 31; d = new Date(d.getTime() + 86400000)) {
+      out.push(d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()));
+    }
+    return out;
+  }
+  function datosSinExcel(iso) {
+    return {
+      titulo: 'Planillas Excel vs Odoo', tipo: 'excel', fecha: iso, fecha_txt: fechaTxtIso(iso),
+      generado: '', excel: '(sin pedidos para esta fecha)',
+      filtros: { razon_social: '(Todas)', tipo_menu: '(Todas)', agrupador: '(Todas)' },
+      razones_sociales: [], resumen: { planillas: 0, establecimientos: 0, filas: 0, menus: [] },
+      planillas: []
+    };
+  }
+  function compararConOdooDirecto(iso) {
+    var o = ODOO_DIRECTO[iso];
+    if (!o || !o.grilla || !o.grilla.length || !DATOS || DATOS.fecha !== iso) { return false; }
+    var datos = JSON.parse(JSON.stringify(DATOS));
+    delete datos.comparacion;
+    var filas = aplanarGrillaPdf(o.grilla);
+    var nombre = 'Odoo directo (' + o.olas_con_datos + ' olas)';
+    var comp = comparar(datos, filas, nombre);
+    comp.wave = iso;
+    comp.archivosOdoo = [nombre];
+    comp.hojasOmitidas = [];
+    datos.comparacion = comp;
+    aplicarDatos(datos, 'Comparación lista. Odoo: ' + filas.length + ' filas de ' +
+      o.olas_con_datos + ' olas · WAVE ' + iso + '.');
+    return true;
+  }
+  function abrirTraerDia() {
+    var d = $('inTraerDesde'), h = $('inTraerHasta'), c = $('inTraerClave');
+    if (d && !d.value) { d.value = hoy(); }
+    if (h && !h.value) { h.value = d.value; }
+    try { if (c && !c.value) { c.value = localStorage.getItem(CLAVE_KEY) || ''; } } catch (e) { }
+    mostrar('traerDia');
+  }
+  async function traerPlanillasDia() {
+    var desde = $('inTraerDesde').value, hasta = $('inTraerHasta').value || desde;
+    var clave = ($('inTraerClave').value || '').trim();
+    var btn = $('btnTraerRango');
+    if (location.protocol === 'file:') {
+      estado('traerEstado', 'Este botón funciona en la versión web del comparador (no en el archivo abierto desde la PC).', true);
+      return;
+    }
+    var fechas = fechasRango(desde, hasta);
+    if (!fechas.length) { estado('traerEstado', 'Revisá las fechas: "Desde" no puede ser posterior a "Hasta".', true); return; }
+    if (!clave) { estado('traerEstado', 'Escribí la clave de acceso.', true); return; }
+    try { localStorage.setItem(CLAVE_KEY, clave); } catch (e) { }
+    btn.disabled = true;
+    var traidas = [], avisos = [];
+    try {
+      for (var i = 0; i < fechas.length; i++) {
+        var iso = fechas[i], txt = fechaTxtIso(iso);
+        estado('traerEstado', 'Trayendo ' + txt + ' (' + (i + 1) + '/' + fechas.length + ')…');
+        var resp = await fetch('api/traer?fecha=' + iso, { headers: { 'X-Clave': clave }, cache: 'no-store' });
+        var j = null;
+        try { j = await resp.json(); } catch (e) { j = null; }
+        if (resp.status === 401) { throw new Error('Clave de acceso incorrecta.'); }
+        if (!resp.ok || !j) { throw new Error((j && j.error) || ('El servidor respondió ' + resp.status + '.')); }
+        var tieneOdoo = !!(j.odoo && j.odoo.grilla && j.odoo.grilla.length);
+        if (!j.excel && !tieneOdoo) { avisos.push(txt + ': sin planillas.'); continue; }
+        TODAS[iso] = j.excel || datosSinExcel(iso);
+        if (tieneOdoo) { ODOO_DIRECTO[iso] = j.odoo; } else { delete ODOO_DIRECTO[iso]; }
+        (j.avisos || []).forEach(function (a) { avisos.push(txt + ': ' + a); });
+        traidas.push(iso);
+      }
+    } catch (e) {
+      estado('traerEstado', 'Error: ' + (e && e.message ? e.message : e), true);
+      btn.disabled = false;
+      if (!traidas.length) { return; }
+      avisos.push('Se cortó antes de terminar: ' + (e && e.message ? e.message : e));
+    }
+    btn.disabled = false;
+    if (!traidas.length) {
+      estado('traerEstado', 'No hay planillas en ese rango.' + (avisos.length ? '\n' + avisos.join('\n') : ''), true);
+      return;
+    }
+    llenarFechas();
+    ['selFechas', 'selFechaRapida'].forEach(function (id) { var s = $(id); if (s) { s.value = traidas[0]; } });
+    $('inFecha').value = traidas[0];
+    cargarFechaEmbedida(traidas[0]);
+    mostrar('traerDia');
+    var resumen = traidas.length === 1
+      ? 'Listo: planillas del ' + fechaTxtIso(traidas[0]) + ' traídas' + (ODOO_DIRECTO[traidas[0]] ? ' y comparadas con Odoo.' : '.')
+      : 'Listo: ' + traidas.length + ' días traídos (' + traidas.map(fechaTxtIso).join(', ') +
+        '). Se muestra el ' + fechaTxtIso(traidas[0]) + '; los demás se eligen en el selector Fecha.';
+    estado('traerEstado', resumen + (avisos.length ? '\n' + avisos.join('\n') : ''), false);
   }
 
   function cargarExcelBuffer(buf, nombre) {
@@ -2573,6 +2681,17 @@
       });
     }
 
+
+    var btnTraerDia = $('btnTraerDia');
+    if (btnTraerDia) {
+      btnTraerDia.addEventListener('click', abrirTraerDia);
+      $('btnCerrarTraer').addEventListener('click', function () { mostrar(null); });
+      $('btnTraerRango').addEventListener('click', traerPlanillasDia);
+      $('inTraerDesde').addEventListener('change', function () {
+        var h = $('inTraerHasta');
+        if (!h.value || h.value < this.value) { h.value = this.value; }
+      });
+    }
 
     $('btnCargar').addEventListener('click', function () { prepararCargaOdoo(); });
     $('btnCerrarCarga').addEventListener('click', function () { mostrar(null); });

@@ -51,6 +51,31 @@ Si se quiere generar una app liviana con una sola fecha:
 python generar_app.py --datos datos/planillas/2026-11-25.json --solo-activa
 ```
 
+## Versión web (Railway) y botón "Traer planillas del día"
+
+El repo se publica en Railway con el `Dockerfile`: arma la app sin fechas embebidas
+(`generar_app.py --sin-datos`) y levanta `servidor.py`.
+
+En la versión web, el botón **Traer planillas del día** pide **Desde / Hasta** y la
+**clave de acceso**, y trae cada día del rango sin cargar archivos:
+
+- **Pedidos (lado Excel):** `traer_directo.py` lee la base de pedidos con la misma
+  consulta que llena `BASE DE INFORMES` (vista `base_pedidos`) y arma el mismo JSON
+  que `extraer_todas.py` (`armar_planillas`). Incluye pedidos ya confirmados como
+  entregados, así también sirve para días pasados.
+- **Odoo:** lee la matriz "Lista de Productos" de cada ola no cancelada del día
+  (campo `lista_productos_html` de `stock.picking.batch`), la misma del PDF.
+- Cada día queda comparado con el motor de siempre y se elige en el selector **Fecha**.
+- Todo es **sólo lectura**: no modifica la base ni Odoo.
+
+Variables que hay que cargar en Railway (nunca van en el repo):
+`PG_HOST`, `PG_PORT`, `PG_DB`, `PG_USER`, `PG_PASSWORD`, `ODOO_URL`, `ODOO_DB`,
+`ODOO_UID`, `ODOO_KEY` y `CLAVE_ACCESO` (la clave que pide el botón). Sin
+`CLAVE_ACCESO` el botón queda deshabilitado en el servidor.
+
+Para probar en la PC: `python servidor.py` (lee las variables de
+`_temporales/variables_railway.env`, que no se sube).
+
 ## Qué se compara
 
 - Fecha (del `WAVE` en el PDF de Odoo), reparto/ola, establecimiento, menú,

@@ -21,6 +21,7 @@ Comparador diario de planillas SAE Brown (Excel) contra Odoo. Genera una app HTM
 | `extraer_planillas.py`, `extraer_diario.py`, `extraer_diario_cache.py` | extractores específicos |
 | `generar_app.py` | embebe los JSON en el HTML |
 | `monitorear_abm.py` | vigila el xlsm y regenera la app |
+| `servidor.py`, `traer_directo.py`, `Dockerfile` | versión web (Railway): botón "Traer planillas del día" (base de pedidos + Odoo, solo lectura; credenciales por variables de entorno) |
 | `datos/` | copia del xlsm, JSON por fecha, aprendidas y fecha activa |
 | `salidas/` | HTML y JSON generados |
 | `netlify/` | copia para publicar (no publica sola) |
