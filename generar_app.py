@@ -24,12 +24,14 @@ def main() -> None:
     ap.add_argument("--url", default="", help="URL de actualizaciones (opcional)")
     ap.add_argument("--solo-activa", action="store_true",
                     help="Embeber sólo la fecha activa (por defecto se embeben todas)")
+    ap.add_argument("--sin-datos", action="store_true",
+                    help="Si no hay JSON, generar la app vacía (para publicar en la web)")
     args = ap.parse_args()
 
     ruta_datos = Path(args.datos) if args.datos else None
     if ruta_datos is None:
         candidatos = sorted(TODAS.glob("*.json"))
-        if not candidatos:
+        if not candidatos and not args.sin_datos:
             raise SystemExit("No hay JSON de planillas. Ejecutá extraer_planillas.py primero.")
         # Descartamos fechas de prueba con poquísimas filas (por ejemplo 12/12).
         utiles = []
@@ -40,13 +42,27 @@ def main() -> None:
                 continue
             if (d.get("resumen") or {}).get("filas", 0) >= 100:
                 utiles.append(ruta)
-        ruta_datos = (utiles or candidatos)[-1]
+        ruta_datos = (utiles or candidatos)[-1] if candidatos else None
 
-    datos = json.loads(ruta_datos.read_text(encoding="utf-8"))
+    if ruta_datos is None:
+        # Versión web sin fechas embebidas: el Excel se lee desde el navegador.
+        datos = {
+            "titulo": "Planillas Excel vs Odoo", "tipo": "excel", "fecha": "", "fecha_txt": "",
+            "generado": "", "excel": "",
+            "filtros": {"razon_social": "(Todas)", "tipo_menu": "(Todas)", "agrupador": "(Todas)"},
+            "razones_sociales": [],
+            "resumen": {"planillas": 0, "establecimientos": 0, "filas": 0, "menus": []},
+            "planillas": [],
+        }
+    else:
+        datos = json.loads(ruta_datos.read_text(encoding="utf-8"))
     datos_json = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
     datos_json = datos_json.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
-    archivos = [ruta_datos] if args.solo_activa else sorted(TODAS.glob("*.json"))
+    if ruta_datos is None:
+        archivos = []
+    else:
+        archivos = [ruta_datos] if args.solo_activa else sorted(TODAS.glob("*.json"))
     todas = {}
     for ruta in archivos:
         d = json.loads(ruta.read_text(encoding="utf-8"))
@@ -98,7 +114,7 @@ def main() -> None:
         "window.PLANILLAS_VERSION=" + json.dumps(version) + ";\n", encoding="utf-8"
     )
     (BASE / "datos" / "fecha_activa.txt").write_text(datos.get("fecha", ""), encoding="utf-8")
-    print(f"OK: {dest} ({len(html)} chars)  datos={ruta_datos.name}  "
+    print(f"OK: {dest} ({len(html)} chars)  datos={ruta_datos.name if ruta_datos else '(sin datos)'}  "
           f"fechas_embebidas={len(todas)}  version={version}")
 
 
