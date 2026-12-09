@@ -1608,6 +1608,15 @@
       donde: [i.reparto || o.reparto, i.establecimiento || o.establecimiento].filter(Boolean).join(' · ')
     };
   }
+  // Vuelve a calcular qué quedó marcado como no importante. Prende y también apaga:
+  // antes sólo prendía, y por eso una fila ya marcada no se podía desmarcar.
+  function reaplicarAprendidas() {
+    (COMP ? COMP.filas : []).forEach(function (d) {
+      d.ign = Object.prototype.hasOwnProperty.call(aprendidas, firma(d));
+      (d.marcas || []).forEach(function (m) { m.ign = !!aprendidaActiva(d, m); });
+    });
+    recalcularConteos();
+  }
   function menuIgnoradoSet() {
     var ign = {};
     Object.keys(aprendidas || {}).forEach(function (k) {
@@ -1864,7 +1873,8 @@
       return '<label class="marca-item' + (m.ign ? ' apagada' : '') +
         '" title="Marcar «' + esc(m.txt) + '» como no importante (se aplica a todas las diferencias iguales)">' +
         '<input type="checkbox" data-firma="' + esc(k) + '" data-tipo="' + esc(info.tipo) +
-        '" data-a="' + esc(info.a) + '" data-b="' + esc(info.b) + '" data-donde="' + esc(info.donde) + '"' +
+        '" data-a="' + esc(info.a) + '" data-b="' + esc(info.b) + '" data-donde="' + esc(info.donde) +
+        '" data-vieja="' + esc(marcaKey(d, m)) + '" data-fila="' + esc(firma(d)) + '"' +
         (m.ign ? ' checked' : '') + '><span class="m ' + cls + '">' + esc(m.txt) + '</span></label>';
     }).join('') + (d.ign ? '<span class="m ign">no imp.</span>' : '') + casillaNoImportante(d) + '</div>';
   }
@@ -2249,7 +2259,24 @@
             cuando: hoy()
           };
           if (ca || cb) { aprendidas[f].ca = ca; aprendidas[f].cb = cb; aprendidas[f]._cupos = true; }
-        } else { delete aprendidas[f]; }
+        } else {
+          delete aprendidas[f];
+          var vieja = inp.getAttribute('data-vieja'), fila = inp.getAttribute('data-fila');
+          if (vieja) { delete aprendidas[vieja]; }
+          // Si estaba marcada la fila entera, se saca esa regla y las demás diferencias
+          // de la fila quedan marcadas una por una: sólo se destilda la que se tocó.
+          if (fila && aprendidas[fila]) {
+            var regla = aprendidas[fila];
+            delete aprendidas[fila];
+            (COMP ? COMP.filas : []).forEach(function (d) {
+              if (firma(d) !== fila) { return; }
+              (d.marcas || []).forEach(function (m) {
+                var k = marcaKey(d, m);
+                if (k !== vieja) { aprendidas[k] = { tipo: m.txt, a: regla.a || '', b: regla.b || '', donde: regla.donde || '', cuando: regla.cuando || hoy() }; }
+              });
+            });
+          }
+        }
         // Equivalencias cambian el emparejado: recomparar con las reglas actuales.
         if (/^eq:/.test(f)) {
           var datos = JSON.parse(JSON.stringify(DATOS));
@@ -2262,13 +2289,7 @@
           return;
         }
         // Aplicar la regla a TODAS las filas/comparaciones iguales, no solo la actual.
-        (COMP ? COMP.filas : []).forEach(function (d) {
-          if (aprendidas[firma(d)]) { d.ign = true; }
-          (d.marcas || []).forEach(function (m) {
-            m.ign = !!aprendidaActiva(d, m);
-          });
-        });
-        recalcularConteos();
+        reaplicarAprendidas();
         guardarAprendidas();
         refrescar();
         if (!$('aprendidas').hidden) { renderAprendidas(); }
@@ -2899,7 +2920,7 @@
     $('btnAprendidas').addEventListener('click', function () { renderAprendidas(); mostrar('aprendidas'); });
     $('btnCerrarAprendidas').addEventListener('click', function () { mostrar(null); });
     $('btnBorrarAprendidas').addEventListener('click', function () {
-      aprendidas = {}; guardarAprendidas(); renderAprendidas(); refrescar();
+      aprendidas = {}; reaplicarAprendidas(); guardarAprendidas(); renderAprendidas(); refrescar();
     });
     $('btnExportarAprendidas').addEventListener('click', function () {
       descargar('aprendidas_planillas.json', JSON.stringify(aprendidas, null, 2), 'application/json');
@@ -2907,7 +2928,7 @@
     $('btnImportarAprendidas').addEventListener('click', function () { $('inAprendidas').click(); });
     $('inAprendidas').addEventListener('change', async function () {
       if (!this.files[0]) { return; }
-      try { aprendidas = JSON.parse(await this.files[0].text()); guardarAprendidas(); renderAprendidas(); refrescar(); }
+      try { aprendidas = JSON.parse(await this.files[0].text()); reaplicarAprendidas(); guardarAprendidas(); renderAprendidas(); refrescar(); }
       catch (e) { alert('No se pudo leer el archivo de aprendidas.'); }
     });
 
@@ -2983,7 +3004,7 @@
       : '<div class="vacio-lista">Todavía no marcaste ninguna diferencia como no importante.</div>';
     Array.prototype.forEach.call($('listaAprendidas').querySelectorAll('.apr-borrar-una'), function (btn) {
       btn.addEventListener('click', function () {
-        delete aprendidas[btn.getAttribute('data-apr')];
+        delete aprendidas[btn.getAttribute('data-apr')]; reaplicarAprendidas();
         guardarAprendidas(); renderAprendidas(); refrescar();
       });
     });

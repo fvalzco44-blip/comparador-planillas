@@ -741,8 +741,9 @@
   html[data-tema] .m.igual,html[data-tema] .celda.vacia,html[data-tema] .meta-fila .mk{color:var(--tenue)}
   html[data-tema] .m svg,html[data-tema] .navegacion svg,html[data-tema] .eq-est svg{display:block}
   html[data-tema] .m.igual{padding:0}
-  /* Columna del medio: las casillas van en una sola línea vertical y el bloque queda centrado. */
-  html[data-tema] .marcas{display:grid;grid-template-columns:auto;justify-content:center;justify-items:start;align-content:center;gap:4px;padding:8px 4px}
+  /* Columna del medio: ancho fijo y las casillas en la misma línea vertical en todas las filas. */
+  html[data-tema] .fila,html[data-tema] .columnas{grid-template-columns:1fr 144px 1fr}
+  html[data-tema] .marcas{display:grid;grid-template-columns:1fr;justify-items:start;align-content:center;gap:4px;padding:8px 12px}
   html[data-tema] .marca-item{gap:6px}
   html[data-tema] .marca-item input,html[data-tema] .noimp input{width:12px;height:12px;flex:0 0 12px}
   html[data-tema] .marcas>.m{justify-self:center}
@@ -861,6 +862,8 @@
     html[data-tema] main{flex:0 0 auto}
     html[data-tema] #detalle{overflow:visible;padding:16px 12px 28px}
     html[data-tema] .columnas{position:static}
+    html[data-tema] .fila,html[data-tema] .columnas{grid-template-columns:1fr 120px 1fr}
+    html[data-tema] .marcas{padding:8px 4px}
     html[data-tema] .eq-est-sel{max-width:100%}
     /* Las tablas anchas se deslizan de costado en vez de apilar las letras. */
     html[data-tema] .menu-cmp .meta,html[data-tema] .otras,html[data-tema] .po-lista,html[data-tema] #productosOdooLista{overflow-x:auto}
