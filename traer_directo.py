@@ -290,7 +290,10 @@ def planillas_odoo(fecha_iso: str) -> dict:
     dominio = [["fecha_entrega", "=", fecha_iso], ["state", "!=", "cancel"]]
     olas = _odoo("stock.picking.batch", "search_read", [dominio],
                  {"fields": ["name", "reparto", "municipio", "state", "lista_productos_html"],
-                  "order": "name"})
+                  "order": "name",
+                  # Sin idioma, Odoo arma la lista con el nombre en inglés del producto, que
+                  # puede ser otro (ej. "CARNE VACUNA FETEADA..." en vez de "CARNE VACUNA PALETA FM").
+                  "context": {"lang": "es_AR"}})
     grilla, nombres = [], []
     for o in olas:
         reparto = (o.get("reparto") or "").strip() or str(o.get("name") or "").split(" - ")[0].strip()
