@@ -741,6 +741,11 @@
   html[data-tema] .m.igual,html[data-tema] .celda.vacia,html[data-tema] .meta-fila .mk{color:var(--tenue)}
   html[data-tema] .m svg,html[data-tema] .navegacion svg,html[data-tema] .eq-est svg{display:block}
   html[data-tema] .m.igual{padding:0}
+  /* Columna del medio: las casillas van en una sola línea vertical y el bloque queda centrado. */
+  html[data-tema] .marcas{display:grid;grid-template-columns:auto;justify-content:center;justify-items:start;align-content:center;gap:4px;padding:8px 4px}
+  html[data-tema] .marca-item{gap:6px}
+  html[data-tema] .marca-item input,html[data-tema] .noimp input{width:12px;height:12px;flex:0 0 12px}
+  html[data-tema] .marcas>.m{justify-self:center}
   html[data-tema] .navegacion button{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center}
   html[data-tema] .meta-fila.dif .mk,html[data-tema] .apr-txt b{color:var(--x-ambar)}
   html[data-tema] .meta-fila.dif>span:nth-child(2),
