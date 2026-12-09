@@ -1773,7 +1773,8 @@
       ['Solo en Odoo', c ? c.soloOdoo : '—', c && c.soloOdoo ? 'ambar' : ''],
       ['Odoo', COMP ? COMP.odoo : 'sin cargar', COMP ? '' : 'suave']
     ];
-    $('chips').innerHTML = chips.map(function (x) {
+    if (!PLANILLAS.length) { $('chips').innerHTML = ''; return; }
+    $('chips').innerHTML = chips.filter(function (x) { return x[1] !== '—'; }).map(function (x) {
       return '<span class="chip ' + x[2] + '">' + esc(x[0]) + ': <b>' + esc(x[1]) + '</b></span>';
     }).join('');
   }
@@ -1792,30 +1793,49 @@
       return !!(d.der && planillaPorReparto(d.der.reparto) === i);
     });
   }
+  // Íconos de línea (trazo 1.5), todos del mismo tamaño.
+  function icono(d) {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  }
+  var IC_IGUAL = icono('<path d="M20 6 9 17l-5-5"/>');
+  var IC_ANT = icono('<path d="m15 18-6-6 6-6"/>');
+  var IC_SIG = icono('<path d="m9 18 6-6-6-6"/>');
+  var IC_CRUCE = icono('<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>');
+  // El resaltador marca el dato exacto que no coincide entre Excel y Odoo.
+  function resaltar(txt, si) { return si ? '<mark class="res">' + esc(txt) + '</mark>' : esc(txt); }
   function celda(d, lado) {
     var f = lado === 'izq' ? d.izq : d.der;
     if (!f) { return '<div class="celda vacia">&mdash;</div>'; }
+    var dif = {};
+    if (!d.ign) { (d.marcas || []).forEach(function (m) { if (!m.ign) { dif[m.tipo] = true; } }); }
     var prod = f.producto || '';
     var uniTxt = f.unidad || '';
     var extra = f.extra || '';
     var eqTxt = (f.cantidadEq != null && f.unidadPdf && !/^UN/i.test(String(f.unidadPdf))) ? 'Eq. unidades: ' + fmt(f.cantidadEq) + ' UN' : '';
-    var meta = [];
-    if (f.menu) { meta.push('Menú: ' + f.menu); }
-    if (f.cupo != null) { meta.push('Cupo: ' + fmt(f.cupo)); }
-    if (f.reparto) {
-      meta.push('Reparto: ' + f.reparto +
-        (f.reparto_del_pdf && f.reparto_del_pdf !== f.reparto ? ' (PDF: ' + f.reparto_del_pdf + ')' : ''));
+    // Menú, cupo, reparto y municipio ya están en los títulos de arriba: en la fila
+    // sólo aparecen si son justo lo que difiere. El detalle completo queda al pasar el mouse.
+    var meta = [], completo = [];
+    function dato(txt, tipo, siempre) {
+      completo.push(txt);
+      if (tipo && dif[tipo]) { meta.push(resaltar(txt, true)); }
+      else if (siempre) { meta.push(esc(txt)); }
     }
-    if (f.municipio) { meta.push('Municipio: ' + f.municipio); }
-    if (f.hoja) { meta.push(f.hoja); }
-    if (f.material) { meta.push('Lista de Materiales: ' + f.material); }
-    if (f.observacion) { meta.push('Observación: ' + f.observacion); }
-    return '<div class="celda">' +
-      '<span class="cant">' + esc(fmt(f.cantidad)) + '</span>' +
-      '<span class="uni">' + esc(uniTxt) + (eqTxt ? '<small class="uni">' + esc(eqTxt) + '</small>' : '') + '</span>' +
-      '<span class="prod">' + esc(prod) + '</span>' +
-      (extra ? '<span class="prod">Extra: ' + esc(extra) + '</span>' : '') +
-      (meta.length ? '<span class="uni">' + esc(meta.join(' · ')) + '</span>' : '') +
+    if (f.menu) { dato('Menú: ' + f.menu, 'menu'); }
+    if (f.cupo != null) { dato('Cupo: ' + fmt(f.cupo), 'cupo'); }
+    if (f.reparto) {
+      var otroRep = !!(f.reparto_del_pdf && f.reparto_del_pdf !== f.reparto);
+      dato('Reparto: ' + f.reparto + (otroRep ? ' (PDF: ' + f.reparto_del_pdf + ')' : ''), 'reparto', otroRep);
+    }
+    if (f.municipio) { dato('Municipio: ' + f.municipio, ''); }
+    if (f.hoja) { dato(f.hoja, 'fecha'); }
+    if (f.material) { dato('Lista de Materiales: ' + f.material, '', true); }
+    if (f.observacion) { dato('Observación: ' + f.observacion, '', true); }
+    return '<div class="celda" title="' + esc(completo.join(' · ')) + '">' +
+      '<span class="cant">' + resaltar(fmt(f.cantidad), dif.cant) + '</span>' +
+      '<span class="uni">' + resaltar(uniTxt, dif.uni) + (eqTxt ? '<small class="uni">' + esc(eqTxt) + '</small>' : '') + '</span>' +
+      '<span class="prod">' + resaltar(prod, dif.prod) + '</span>' +
+      (extra ? '<span class="prod">Extra: ' + resaltar(extra, dif.extra) + '</span>' : '') +
+      (meta.length ? '<span class="uni">' + meta.join(' · ') + '</span>' : '') +
       '</div>';
   }
   function casillaNoImportante(d) {
@@ -1835,7 +1855,7 @@
   }
   function marcasHtml(d) {
     if (!d.marcas.length) {
-      return COMP ? '<div class="marcas"><span class="m igual">=</span></div>'
+      return COMP ? '<div class="marcas"><span class="m igual" title="Igual">' + IC_IGUAL + '</span></div>'
         : '<div class="marcas"><span class="m ign">&mdash;</span></div>';
     }
     return '<div class="marcas">' + d.marcas.map(function (m) {
@@ -1884,9 +1904,9 @@
     var html = '<div class="cabecera"><div class="titulo-colegio"><h2>' + esc(p.reparto) + '</h2>' +
       '<span class="codigo">' + esc(p.hoja || p.reparto) + '</span>' +
       '<span class="estado ' + (dif ? 'dif' : 'ok') + '">' + (!COMP ? 'Sin comparar' : (dif ? dif + ' diferencias' : 'Sin diferencias')) + '</span></div>' +
-      '<div class="navegacion"><button id="navPrev"' + (pos <= 0 ? ' disabled' : '') + '>&larr;</button>' +
+      '<div class="navegacion"><button id="navPrev"' + (pos <= 0 ? ' disabled' : '') + ' aria-label="Reparto anterior">' + IC_ANT + '</button>' +
       '<span id="posicion">' + (pos + 1) + ' / ' + visibles.length + '</span>' +
-      '<button id="navNext"' + (pos < 0 || pos >= visibles.length - 1 ? ' disabled' : '') + '>&rarr;</button></div></div>';
+      '<button id="navNext"' + (pos < 0 || pos >= visibles.length - 1 ? ' disabled' : '') + ' aria-label="Reparto siguiente">' + IC_SIG + '</button></div></div>';
 
     html += '<div class="chips-meta">' +
       '<span class="chip">Fecha: <b>' + esc(DATOS.fecha_txt || DATOS.fecha) + '</b></span>' +
@@ -1999,7 +2019,7 @@
         if (dif || solo) { cmpDifs++; }
         var kMenu = norm(menuDatos((iz || de || {}).menu || '').tipo + '|' + ((iz || de || {}).num || ''));
         var fkey = 'menucmp:' + (grupo.clave || estKey(grupo.nombre)) + '|' + kMenu;
-        var estado = !iz ? '<span class="m fal">Solo Odoo</span>' : (!de ? '<span class="m fal">Solo Excel</span>' : (eq ? '<span class="m igual">=</span>' : '<span class="m c-desc">Difiere</span>'));
+        var estado = !iz ? '<span class="m fal">Solo Odoo</span>' : (!de ? '<span class="m fal">Solo Excel</span>' : (eq ? '<span class="m igual" title="Igual">' + IC_IGUAL + '</span>' : '<span class="m c-desc">Difiere</span>'));
         var fkeyApr = 'apr:menucmp|' + norm(menuDatos((iz || de || {}).menu || '').tipo) + '|' + norm(String((iz || de || {}).num || '')) + '|' + (iz ? '1' : '0') + '|' + (de ? '1' : '0') + '|' + norm((iz ? cuposTxt(iz.cupos) : '')) + '>' + norm((de ? cuposTxt(de.cupos) : ''));
         var ign = !!(aprendidas[fkeyApr] || aprendidas[fkey]);
         if (ign) {
@@ -2067,10 +2087,10 @@
         grupo.filas.forEach(function(d){ if(!izCupoSel && d.izq && norm(d.izq.establecimiento)===norm(izEst) && d.izq.cupo!=null) izCupoSel=String(Number(d.izq.cupo)); if(!deCupoSel && d.der && norm(d.der.establecimiento)===norm(deEst) && d.der.cupo!=null) deCupoSel=String(Number(d.der.cupo)); });
         var kEstActual = (izEst && deEst && (norm(izEst) !== norm(deEst) || izCupoSel !== deCupoSel)) ? eqKey("est", izEst, deEst, izCupoSel, deCupoSel) : "";
         var estEqActual = !!(kEstActual && aprendidas[kEstActual]);
-        eqEst = '<div class="meta" style="padding:8px 10px;border-bottom:1px solid var(--borde);display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
-          '<span class="uni"><b>Cruzar establecimientos:</b></span>' +
+        eqEst = '<div class="meta" style="padding:12px;border-bottom:1px solid var(--borde);display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+          '<span class="uni">Cruzar establecimientos</span>' +
           '<select class="eq-est-sel" data-lado="izq" style="max-width:420px">' + optsHtml(izOpts, izEst, izCupoSel, "Excel") + '</select>' +
-          '<span class="uni">↔</span>' +
+          '<span class="uni eq-est">' + IC_CRUCE + '</span>' +
           '<select class="eq-est-sel" data-lado="der" style="max-width:420px">' + optsHtml(deOpts, deEst, deCupoSel, "Odoo") + '</select>' +
           '<button type="button" class="eq-est-aplicar">Aplicar cruce</button>' +
           (estEqActual ? '<label class="ignorar" style="margin-left:8px"><input type="checkbox" data-firma="' + esc(kEstActual) + '" data-tipo="Equiv. establecimiento" data-a="' + esc(izEst) + '" data-b="' + esc(deEst) + '" data-ca="' + esc(izCupoSel) + '" data-cb="' + esc(deCupoSel) + '" data-donde="' + esc(grupo.nombre) + '" checked><span>Quitar este cruce</span></label>' : '') +
