@@ -1022,6 +1022,31 @@
     return mejor || '';
   }
 
+  // Un pedido (escuela + menú) tiene un solo cupo. Si un producto viene con otro cupo
+  // (pan doble: 668 sobre un pedido de 334) se usa el cupo del pedido; si no, ese
+  // producto quedaba aparte, como si fuera de otro establecimiento.
+  function unificarCupoPedido(filas) {
+    var grupos = {};
+    filas.forEach(function (f) {
+      if (!f.pedido || f.cupo == null || f.cupo === '') { return; }
+      var k = [f.planilla, norm(f.establecimiento), f.pedido, norm(f.menu)].join('||');
+      (grupos[k] = grupos[k] || []).push(f);
+    });
+    Object.keys(grupos).forEach(function (k) {
+      var veces = {};
+      grupos[k].forEach(function (f) { veces[f.cupo] = (veces[f.cupo] || 0) + 1; });
+      var cupos = Object.keys(veces);
+      if (cupos.length < 2) { return; }
+      // El cupo del pedido es el que más se repite; si empatan, el menor.
+      cupos.sort(function (a, b) { return (veces[b] - veces[a]) || (Number(a) - Number(b)); });
+      var cupo = Number(cupos[0]);
+      grupos[k].forEach(function (f) {
+        if (Number(f.cupo) !== cupo) { f.cupo_producto = f.cupo; f.cupo = cupo; }
+      });
+    });
+    return filas;
+  }
+
   // ---------- aplanar planillas del Excel ----------
   function filasExcelPlanillas(datos) {
     var out = [];
@@ -1053,7 +1078,7 @@
         });
       });
     });
-    return out;
+    return unificarCupoPedido(out);
   }
 
   function estKey(v) {
@@ -1831,6 +1856,7 @@
     }
     if (f.menu) { dato('Menú: ' + f.menu, 'menu'); }
     if (f.cupo != null) { dato('Cupo: ' + fmt(f.cupo), 'cupo'); }
+    if (f.cupo_producto != null) { dato('Cupo de este producto en el pedido: ' + fmt(f.cupo_producto), ''); }
     if (f.reparto) {
       var otroRep = !!(f.reparto_del_pdf && f.reparto_del_pdf !== f.reparto);
       dato('Reparto: ' + f.reparto + (otroRep ? ' (PDF: ' + f.reparto_del_pdf + ')' : ''), 'reparto', otroRep);
