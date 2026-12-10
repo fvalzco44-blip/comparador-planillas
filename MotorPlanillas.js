@@ -2071,21 +2071,61 @@
       '" data-a="' + esc(datos.a) + '" data-b="' + esc(datos.b) + '" data-donde="' + esc(datos.donde) + '"' +
       ((todas || d.ign) ? ' checked' : '') + '></label>';
   }
-    function marcasHtml(d) {
+    function opcionesProdHtml(lista, actual) {
+    var html = '<option value="">Elegir producto...</option>';
+    var visto = {};
+    (lista || []).forEach(function (p) {
+      var n = norm(p);
+      if (!n || visto[n]) { return; }
+      visto[n] = true;
+      var sel = norm(actual) === n ? ' selected' : '';
+      html += '<option value="' + esc(p) + '"' + sel + '>' + esc(p) + '</option>';
+    });
+    return html;
+  }
+  function marcasHtml(d, ctx) {
     if (!d.marcas.length) {
       return COMP ? '<div class="marcas"><span class="m igual" title="Igual">' + IC_IGUAL + '</span></div>'
         : '<div class="marcas"><span class="m ign">&mdash;</span></div>';
     }
-    return '<div class="marcas">' + d.marcas.map(function (m) {
+    var html = '<div class="marcas">' + d.marcas.map(function (m) {
       var cls = { cant: 'c-cant', extra: 'c-uni', uni: 'c-uni', fecha: 'c-desc', menu: 'c-desc', cupo: 'c-cant', prod: 'c-desc', reparto: 'c-desc', falta: 'fal', solo: 'fal' }[m.tipo] || 'c-desc';
       var k = marcaKeyAprendida(d, m), info = datosMarca(d, m);
       return '<label class="marca-item' + (m.ign ? ' apagada' : '') +
-        '" title="Marcar «' + esc(m.txt) + '» como no importante (se aplica a todas las diferencias iguales)">' +
+        '" title="Marcar como no importante (se aplica a todas las diferencias iguales de la misma zona)">' +
         '<input type="checkbox" data-firma="' + esc(k) + '" data-tipo="' + esc(info.tipo) +
         '" data-a="' + esc(info.a) + '" data-b="' + esc(info.b) + '" data-donde="' + esc(info.donde) +
         '" data-vieja="' + esc(marcaKey(d, m)) + '" data-fila="' + esc(firma(d)) + '"' +
         (m.ign ? ' checked' : '') + '><span class="m ' + cls + '">' + esc(m.txt) + '</span></label>';
-    }).join('') + (d.ign ? '<span class="m ign">no imp.</span>' : '') + casillaNoImportante(d) + '</div>';
+    }).join('') + (d.ign ? '<span class="m ign">no imp.</span>' : '') + casillaNoImportante(d);
+
+    // Cruce manual de producto (como el cruce de establecimientos): guarda eq:prod y recompara.
+    if (COMP && ctx) {
+      var esFalta = d.izq && !d.der;
+      var esSolo = !d.izq && d.der;
+      var esDifProd = d.izq && d.der;
+      if (esFalta || esSolo || esDifProd) {
+        var izVal = d.izq && d.izq.producto ? d.izq.producto : '';
+        var deVal = d.der && d.der.producto ? d.der.producto : '';
+        var izOpts = (ctx.izqProds || []).slice();
+        var deOpts = (ctx.derProds || []).slice();
+        if (izVal && izOpts.indexOf(izVal) < 0) { izOpts.unshift(izVal); }
+        if (deVal && deOpts.indexOf(deVal) < 0) { deOpts.unshift(deVal); }
+        var kProdActual = (izVal && deVal) ? eqKey('prod', izVal, deVal) : '';
+        var prodEqActual = !!(kProdActual && aprendidas[kProdActual]);
+        html += '<details class="cruce-prod"><summary>Comparar con...</summary>' +
+          '<div class="cruce-prod-box">' +
+          '<select class="eq-prod-sel" data-lado="izq">' + opcionesProdHtml(izOpts, izVal) + '</select>' +
+          '<span class="uni">?</span>' +
+          '<select class="eq-prod-sel" data-lado="der">' + opcionesProdHtml(deOpts, deVal) + '</select>' +
+          '<button type="button" class="eq-prod-aplicar">Aplicar</button>' +
+          (prodEqActual ? '<label class="ignorar" style="margin-left:4px"><input type="checkbox" data-firma="' + esc(kProdActual) + '" data-tipo="Equiv. producto" data-a="' + esc(izVal) + '" data-b="' + esc(deVal) + '" data-donde="' + esc((ctx.nombre || '')) + '" checked><span>Quitar</span></label>' : '') +
+          '</div></details>';
+      }
+    }
+
+    html += '</div>';
+    return html;
   }
   function renderDetalle() {
     var el = $('detalle');
@@ -2344,13 +2384,22 @@
       html += '<h3 class="bloque">' + esc(titulo) + '</h3>';
       html += menuCmpHtml(g);
       var porMenu = {}, ordenMenu = [];
+      // listas de productos del grupo para el cruce manual producto?producto
+      var izqProdsG = [], derProdsG = [], _ipg = {}, _dpg = {};
+      g.filas.forEach(function (dd) {
+        if (dd.izq && dd.izq.producto) { var kn = norm(dd.izq.producto); if (kn && !_ipg[kn]) { _ipg[kn] = true; izqProdsG.push(dd.izq.producto); } }
+        if (dd.der && dd.der.producto) { var kn2 = norm(dd.der.producto); if (kn2 && !_dpg[kn2]) { _dpg[kn2] = true; derProdsG.push(dd.der.producto); } }
+      });
+      izqProdsG.sort(function(a,b){return norm(a).localeCompare(norm(b));});
+      derProdsG.sort(function(a,b){return norm(a).localeCompare(norm(b));});
+      g._izqProds = izqProdsG; g._derProds = derProdsG;
       g.filas.forEach(function (d) {
         var f = d.izq || d.der || {};
         var md = menuDatos(f.menu_corto || f.menu || '');
         var mk = norm((md.tipo || '') + '|' + (md.num || ''));
-        if (!mk || mk === '|') { mk = 'sinmenu|' + norm(f.menu_corto || f.menu || 'Sin menú'); }
+        if (!mk || mk === '|') { mk = 'sinmenu|' + norm(f.menu_corto || f.menu || 'Sin menu'); }
         if (!porMenu[mk]) {
-          porMenu[mk] = { nombre: f.menu_corto || f.menu || 'Sin menú', filas: [] };
+          porMenu[mk] = { nombre: f.menu_corto || f.menu || 'Sin menu', filas: [] };
           ordenMenu.push(mk);
         }
         porMenu[mk].filas.push(d);
@@ -2365,8 +2414,9 @@
         var marcasVis = (d.marcas || []).map(function (m) { return menuIgn ? { tipo: m.tipo, txt: m.txt, ign: true } : m; });
         var dVis = menuIgn ? { izq: d.izq, der: d.der, ign: ignFila, marcas: marcasVis } : d;
         var hayDif = !ignFila && (d.marcas || []).some(function (m) { return !m.ign && m.tipo !== 'falta'; });
+        var ctxProd = { nombre: g.nombre, izqProds: (g._izqProds||[]), derProds: (g._derProds||[]) };
         html += '<div class="fila' + (hayDif ? ' con-dif' : '') + (ignFila ? ' ignorada' : '') + '">' +
-          celda(dVis, 'izq') + marcasHtml(dVis) + celda(dVis, 'der') + '</div>';
+          celda(dVis, 'izq') + marcasHtml(dVis, ctxProd) + celda(dVis, 'der') + '</div>';
         });
         html += '</div></div>';
       });
@@ -2444,11 +2494,11 @@
         var sels = wrap.querySelectorAll('select.eq-est-sel');
         var izV = '', deV = '';
         Array.prototype.forEach.call(sels, function (s) { if (s.getAttribute('data-lado')==='izq') izV = s.value; if (s.getAttribute('data-lado')==='der') deV = s.value; });
-        if (!izV || !deV) { alert('Elegí un establecimiento de Excel y uno de Odoo.'); return; }
+        if (!izV || !deV) { alert('Eleg? un establecimiento de Excel y uno de Odoo.'); return; }
         function parseOpt(v){ try { var o=JSON.parse(v); return {n:o.n||'', c:o.c||''}; } catch(e){ return {n:v||'', c:''}; } }
         var izO = parseOpt(izV), deO = parseOpt(deV);
         var iz = izO.n, de = deO.n, izC = izO.c, deC = deO.c;
-        if (norm(iz) === norm(de) && String(izC) === String(deC)) { alert('La opción elegida ya es el mismo establecimiento/cupo.'); return; }
+        if (norm(iz) === norm(de) && String(izC) === String(deC)) { alert('La opci?n elegida ya es el mismo establecimiento/cupo.'); return; }
         var k = eqKey('est', iz, de, izC, deC);
         // Limpiar cruces conflictivos del mismo par establecimiento+cupo.
         Object.keys(aprendidas).forEach(function(kk){
@@ -2464,7 +2514,26 @@
         var nombreOdoo = COMP ? COMP.nombreOdoo : '';
         delete datos.comparacion;
         datos.comparacion = comparar(datos, odooFilas, nombreOdoo);
-        aplicarDatos(datos, 'Cruce aplicado: ' + iz + (izC?' (cupo '+izC+')':'') + ' ↔ ' + de + (deC?' (cupo '+deC+')':''));
+        aplicarDatos(datos, 'Cruce aplicado: ' + iz + (izC?' (cupo '+izC+')':'') + ' ? ' + de + (deC?' (cupo '+deC+')':''));
+      });
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('.eq-prod-aplicar'), function (btn) {
+      btn.addEventListener('click', function () {
+        var wrap = btn.parentNode;
+        var sels = wrap.querySelectorAll('select.eq-prod-sel');
+        var iz = '', de = '';
+        Array.prototype.forEach.call(sels, function (s) { if (s.getAttribute('data-lado')==='izq') iz = s.value; if (s.getAttribute('data-lado')==='der') de = s.value; });
+        if (!iz || !de) { alert('Eleg? un producto de Excel y uno de Odoo.'); return; }
+        if (norm(iz) === norm(de)) { alert('Ese cruce ya es el mismo producto.'); return; }
+        var k = eqKey('prod', iz, de);
+        aprendidas[k] = { tipo: 'Equiv. producto', a: iz, b: de, donde: 'Cruce manual producto', cuando: hoy() };
+        guardarAprendidas();
+        var datos = JSON.parse(JSON.stringify(DATOS));
+        var odooFilas = COMP ? COMP.filas.filter(function(d){return d.der;}).map(function(d){return d.der;}) : [];
+        var nombreOdoo = COMP ? COMP.nombreOdoo : '';
+        delete datos.comparacion;
+        datos.comparacion = comparar(datos, odooFilas, nombreOdoo);
+        aplicarDatos(datos, 'Cruce de producto aplicado: ' + iz + ' ? ' + de);
       });
     });
     Array.prototype.forEach.call(el.querySelectorAll('input[data-firma]'), function (inp) {
