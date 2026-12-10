@@ -1629,6 +1629,78 @@
     });
     return finalizarComparacion(resultados, izq, der, nombreOdoo);
   }
+  function zonaDeFila(f) {
+    var z = norm((f && (f.municipio || f.municipio_nombre || f.zona)) || '');
+    if (z) { return z; }
+    var txt = norm([f && f.reparto, f && f.establecimiento, f && f.menu, f && f.menu_corto].filter(Boolean).join(' '));
+    if (/\bLANUS\b/.test(txt)) { return 'lanus'; }
+    if (/\bLOMAS\b/.test(txt)) { return 'lomas'; }
+    if (/\bBROWN\b|ALMIRANTE BROWN\b/.test(txt)) { return 'brown'; }
+    return 'sin-zona';
+  }
+  function zonaDeDiff(d) {
+    var i = d && d.izq || {}, o = d && d.der || {};
+    var z = zonaDeFila(o);
+    if (z !== 'sin-zona') { return z; }
+    return zonaDeFila(i);
+  }
+  function zonaEtiqueta(z) {
+    var n = norm(z);
+    if (!n || n === 'sin-zona') { return 'Sin zona'; }
+    if (n === 'lanus') { return 'Lan?s'; }
+    if (n === 'lomas') { return 'Lomas'; }
+    if (n === 'brown') { return 'Brown'; }
+    return String(z || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+  function zonaDeGrupo(grupo) {
+    var filas = (grupo && grupo.filas) || [];
+    for (var i = 0; i < filas.length; i++) {
+      var z = zonaDeDiff(filas[i]);
+      if (z !== 'sin-zona') { return z; }
+    }
+    return 'sin-zona';
+  }
+  function resumenCuposPorMunicipio(filas) {
+    var grupos = {};
+    (filas || []).forEach(function (d) {
+      if (!d || !d.marcas || !d.marcas.some(function (m) { return m.tipo === 'cupo' && !m.ign; })) { return; }
+      if (filaIgnorada(d)) { return; }
+      var ref = d.izq || d.der || {};
+      var muniRaw = (ref.municipio || ref.municipio_nombre || '').trim();
+      var muniKey = muniRaw ? norm(muniRaw) : ('zona:' + zonaDeDiff(d));
+      var muniNom = muniRaw ? muniRaw : zonaEtiqueta(zonaDeDiff(d));
+      var est = (ref.establecimiento || '(sin establecimiento)').trim();
+      var cupoI = d.izq && d.izq.cupo != null ? fmt(d.izq.cupo) : '';
+      var cupoO = d.der && d.der.cupo != null ? fmt(d.der.cupo) : '';
+      var ek = estKeyFila(ref) + '|' + norm(est);
+      if (!grupos[muniKey]) { grupos[muniKey] = { nombre: muniNom, ests: {}, total: 0 }; }
+      if (!grupos[muniKey].ests[ek]) {
+        grupos[muniKey].ests[ek] = { nombre: est, cupoI: cupoI, cupoO: cupoO, n: 0 };
+        grupos[muniKey].total++;
+      }
+      grupos[muniKey].ests[ek].n++;
+      if (!grupos[muniKey].ests[ek].cupoI && cupoI) { grupos[muniKey].ests[ek].cupoI = cupoI; }
+      if (!grupos[muniKey].ests[ek].cupoO && cupoO) { grupos[muniKey].ests[ek].cupoO = cupoO; }
+    });
+    return Object.keys(grupos).map(function (k) { return grupos[k]; })
+      .sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+  }
+  function htmlResumenCuposMunicipio(filas) {
+    var resumen = resumenCuposPorMunicipio(filas);
+    if (!resumen.length) { return ''; }
+    var html = '<details class="menu-cmp" open><summary>Resumen por municipio: colegios con diferencia de cupo</summary>';
+    html += '<div class="meta">';
+    resumen.forEach(function (g) {
+      var ests = Object.keys(g.ests).map(function (k) { return g.ests[k]; })
+        .sort(function (a, b) { return norm(a.nombre).localeCompare(norm(b.nombre)); });
+      html += '<div class="meta-fila cab"><span>' + esc(g.nombre) + '</span><span class="mk">Excel</span><span class="mk"></span><span class="mk">Odoo</span><span></span><span class="mk-casilla">Casos</span></div>';
+      ests.forEach(function (e) {
+        html += '<div class="meta-fila"><span>' + esc(e.nombre) + '</span><span class="mk">' + esc(e.cupoI || '?') + '</span><span class="mk">?</span><span class="mk">' + esc(e.cupoO || '?') + '</span><span class="uni">Difiere cupo</span><span class="mk-casilla">' + e.n + '</span></div>';
+      });
+    });
+    html += '</div></details>';
+    return html;
+  }
   function firma(d) {
     var i = d.izq || {}, o = d.der || {};
     return estKeyFila(i.establecimiento ? i : o) + '|' + norm(i.producto || o.producto) + '|' +
@@ -1641,14 +1713,11 @@
   function marcaKey(d, m) {
     return 'marca:' + firma(d) + '|' + (m && m.tipo ? m.tipo : (m ? m.txt : ''));
   }
-  function marcaKeyAprendida(d, m) {
+    function marcaKeyAprendidaLegacy(d, m) {
     var i = d.izq || {}, o = d.der || {};
     var prod = norm(i.producto || o.producto || '');
     var unidad = uni(i.unidad || o.unidad || '');
     var tipo = m && m.tipo ? m.tipo : (m ? m.txt : '');
-    // Para diferencias de menú/cupo/reparto, incluir los valores normalizados
-    // Para menú/cupo/reparto/prod, incluir valores normalizados.
-    // Para Extra/Obs, la regla es global por par de textos (no depende de producto/escuela).
     var extra = '';
     if (tipo === 'menu') { extra = '|' + norm(menuDatos(i.menu || '').tipo) + '>' + norm(menuDatos(o.menu || '').tipo); }
     else if (tipo === 'cupo') { extra = '|' + norm(String(i.cupo == null ? '' : i.cupo)) + '>' + norm(String(o.cupo == null ? '' : o.cupo)); }
@@ -1661,8 +1730,37 @@
     }
     return 'apr:' + tipo + '|' + prod + '|' + unidad + extra;
   }
+  function marcaKeyAprendida(d, m) {
+    var i = d.izq || {}, o = d.der || {};
+    var prod = norm(i.producto || o.producto || '');
+    var unidad = uni(i.unidad || o.unidad || '');
+    var tipo = m && m.tipo ? m.tipo : (m ? m.txt : '');
+    var zona = zonaDeDiff(d);
+    // Aprendidas separadas por zona (Brown/Lan?s/Lomas/etc.) y aplicables a
+    // todos los productos que difieren de la misma manera (clave por par normalizado).
+    var extra = '';
+    if (tipo === 'menu') {
+      var ma = norm(menuDatos(i.menu || '').tipo), mb = norm(menuDatos(o.menu || '').tipo);
+      extra = '|' + (ma < mb ? ma + '>' + mb : mb + '>' + ma);
+    } else if (tipo === 'cupo') {
+      var ca = norm(String(i.cupo == null ? '' : i.cupo)), cb = norm(String(o.cupo == null ? '' : o.cupo));
+      extra = '|' + (ca < cb ? ca + '>' + cb : cb + '>' + ca);
+    } else if (tipo === 'reparto') {
+      var ra = repartoKey(i.reparto), rb = repartoKey(o.reparto);
+      extra = '|' + (ra < rb ? ra + '>' + rb : rb + '>' + ra);
+    } else if (tipo === 'prod') {
+      var pa = norm(i.producto || ''), pb = norm(o.producto || '');
+      extra = '|' + (pa < pb ? pa + '|' + pb : pb + '|' + pa);
+      prod = '';
+    } else if (tipo === 'extra') {
+      var ea = norm(i.extra || ''), eb = norm(o.extra || '');
+      var par = ea < eb ? ea + '|' + eb : eb + '|' + ea;
+      return 'apr:extra|' + zona + '||' + par;
+    }
+    return 'apr:' + tipo + '|' + zona + '|' + prod + '|' + unidad + extra;
+  }
   function aprendidaActiva(d, m) {
-    return !!(aprendidas[marcaKeyAprendida(d, m)] || aprendidas[marcaKey(d, m)] || aprendidas[firma(d)]);
+    return !!(aprendidas[marcaKeyAprendida(d, m)] || aprendidas[marcaKeyAprendidaLegacy(d, m)] || aprendidas[marcaKey(d, m)] || aprendidas[firma(d)]);
   }
   function marcasActivas(d) {
     return (d.marcas || []).filter(function (m) { return !m.ign && m.tipo !== 'falta'; });
@@ -1691,7 +1789,13 @@
     Object.keys(aprendidas || {}).forEach(function (k) {
       if (k.indexOf('apr:menucmp|') !== 0) { return; }
       var p = k.split('|');
-      ign[norm((p[1] || '') + '|' + (p[2] || ''))] = true;
+      // nuevo: apr:menucmp|zona|tipo|num|...
+      // viejo: apr:menucmp|tipo|num|... (sin zona) => se mantiene como global legacy
+      if (p.length >= 7) {
+        ign[norm((p[1] || '') + '|' + (p[2] || '') + '|' + (p[3] || ''))] = true;
+      } else {
+        ign['legacy|' + norm((p[1] || '') + '|' + (p[2] || ''))] = true;
+      }
     });
     return ign;
   }
@@ -1701,8 +1805,10 @@
     (COMP.filas || []).forEach(function (d) {
       var f = d.izq || d.der || {};
       var md = menuDatos(f.menu_corto || f.menu || '');
-      var mk = norm((md.tipo || '') + '|' + (md.num || ''));
-      d._menuIgn = !!ign[mk];
+      var zona = zonaDeDiff(d);
+      var mk = norm(zona + '|' + (md.tipo || '') + '|' + (md.num || ''));
+      var mkLegacy = 'legacy|' + norm((md.tipo || '') + '|' + (md.num || ''));
+      d._menuIgn = !!(ign[mk] || ign[mkLegacy]);
     });
   }
   function filaIgnorada(d) { return !!(d.ign || d._menuIgn); }
@@ -2001,6 +2107,8 @@
         'En Odoo el campo <b>extra</b> se compara con las <b>observaciones</b> del Excel.</div>';
     }
 
+    html += htmlResumenCuposMunicipio(COMP ? COMP.filas : []);
+
     html += '<div class="columnas"><div>Excel · planilla ' + esc(p.reparto) + '</div><div></div><div>Odoo</div></div>';
 
     var grupos = {}, ordenGrupos = [];
@@ -2107,7 +2215,8 @@
         var kMenu = norm(menuDatos((iz || de || {}).menu || '').tipo + '|' + ((iz || de || {}).num || ''));
         var fkey = 'menucmp:' + (grupo.clave || estKey(grupo.nombre)) + '|' + kMenu;
         var estado = !iz ? '<span class="m fal">Solo Odoo</span>' : (!de ? '<span class="m fal">Solo Excel</span>' : (eq ? '<span class="m igual" title="Igual">' + IC_IGUAL + '</span>' : '<span class="m c-desc">Difiere</span>'));
-        var fkeyApr = 'apr:menucmp|' + norm(menuDatos((iz || de || {}).menu || '').tipo) + '|' + norm(String((iz || de || {}).num || '')) + '|' + (iz ? '1' : '0') + '|' + (de ? '1' : '0') + '|' + norm((iz ? cuposTxt(iz.cupos) : '')) + '>' + norm((de ? cuposTxt(de.cupos) : ''));
+        var zonaMenuCmp = zonaDeGrupo(grupo);
+        var fkeyApr = 'apr:menucmp|' + zonaMenuCmp + '|' + norm(menuDatos((iz || de || {}).menu || '').tipo) + '|' + norm(String((iz || de || {}).num || '')) + '|' + (iz ? '1' : '0') + '|' + (de ? '1' : '0') + '|' + norm((iz ? cuposTxt(iz.cupos) : '')) + '>' + norm((de ? cuposTxt(de.cupos) : ''));
         var ign = !!(aprendidas[fkeyApr] || aprendidas[fkey]);
         if (ign) {
           var mRef = menuDatos((iz || de || {}).menu || '');
