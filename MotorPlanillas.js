@@ -2057,19 +2057,21 @@
   function casillaNoImportante(d) {
     if (!d.marcas.length) { return ''; }
     var i = d.izq || {}, o = d.der || {};
+    var claves = (d.marcas || []).map(function (m) { return marcaKeyAprendida(d, m); }).filter(Boolean);
+    var todas = claves.length > 0 && claves.every(function (k) { return !!aprendidas[k]; });
     var datos = {
-      firma: firma(d),
+      firma: claves.join('||'),
       tipo: d.marcas.map(function (m) { return m.txt; }).join(', '),
       a: [i.producto, fmt(i.cantidad), i.unidad].filter(Boolean).join(' '),
       b: [o.producto, fmt(o.cantidad), o.unidad].filter(Boolean).join(' '),
-      donde: [i.reparto || o.reparto, i.establecimiento || o.establecimiento].filter(Boolean).join(' · ')
+      donde: [i.reparto || o.reparto, i.establecimiento || o.establecimiento].filter(Boolean).join(' - ')
     };
-    return '<label class="noimp" title="Marcar como diferencia no importante">' +
-      '<input type="checkbox" data-firma="' + esc(datos.firma) + '" data-tipo="' + esc(datos.tipo) +
+    return '<label class="noimp" title="Marcar como no importante (aplica a todos los de la misma zona con la misma diferencia)">' +
+      '<input type="checkbox" data-firma="' + esc(datos.firma) + '" data-multi="1" data-tipo="' + esc(datos.tipo) +
       '" data-a="' + esc(datos.a) + '" data-b="' + esc(datos.b) + '" data-donde="' + esc(datos.donde) + '"' +
-      (d.ign ? ' checked' : '') + '></label>';
+      ((todas || d.ign) ? ' checked' : '') + '></label>';
   }
-  function marcasHtml(d) {
+    function marcasHtml(d) {
     if (!d.marcas.length) {
       return COMP ? '<div class="marcas"><span class="m igual" title="Igual">' + IC_IGUAL + '</span></div>'
         : '<div class="marcas"><span class="m ign">&mdash;</span></div>';
@@ -2468,30 +2470,34 @@
     Array.prototype.forEach.call(el.querySelectorAll('input[data-firma]'), function (inp) {
       inp.addEventListener('change', function () {
         var f = inp.getAttribute('data-firma');
+        var multi = inp.getAttribute('data-multi') === '1';
+        var claves = multi ? f.split('||').filter(Boolean) : [f];
         if (inp.checked) {
           var ca = inp.getAttribute('data-ca') || '', cb = inp.getAttribute('data-cb') || '';
-          aprendidas[f] = {
-            tipo: inp.getAttribute('data-tipo') || 'Diferencia',
-            a: inp.getAttribute('data-a') || '',
-            b: inp.getAttribute('data-b') || '',
-            donde: inp.getAttribute('data-donde') || '',
-            cuando: hoy()
-          };
-          if (ca || cb) { aprendidas[f].ca = ca; aprendidas[f].cb = cb; aprendidas[f]._cupos = true; }
+          claves.forEach(function (k) {
+            aprendidas[k] = {
+              tipo: inp.getAttribute('data-tipo') || 'Diferencia',
+              a: inp.getAttribute('data-a') || '',
+              b: inp.getAttribute('data-b') || '',
+              donde: inp.getAttribute('data-donde') || '',
+              cuando: hoy()
+            };
+            if (ca || cb) { aprendidas[k].ca = ca; aprendidas[k].cb = cb; aprendidas[k]._cupos = true; }
+          });
         } else {
-          delete aprendidas[f];
+          claves.forEach(function (k) { delete aprendidas[k]; });
           var vieja = inp.getAttribute('data-vieja'), fila = inp.getAttribute('data-fila');
           if (vieja) { delete aprendidas[vieja]; }
-          // Si estaba marcada la fila entera, se saca esa regla y las demás diferencias
-          // de la fila quedan marcadas una por una: sólo se destilda la que se tocó.
-          if (fila && aprendidas[fila]) {
+          // Si estaba marcada la fila entera, se saca esa regla y las demas diferencias
+          // de la fila quedan marcadas una por una: solo se destilda la que se toco.
+          if (!multi && fila && aprendidas[fila]) {
             var regla = aprendidas[fila];
             delete aprendidas[fila];
             (COMP ? COMP.filas : []).forEach(function (d) {
               if (firma(d) !== fila) { return; }
               (d.marcas || []).forEach(function (m) {
                 var k = marcaKey(d, m);
-                if (k !== vieja) { aprendidas[k] = { tipo: m.txt, a: regla.a || '', b: regla.b || '', donde: regla.donde || '', cuando: regla.cuando || hoy() }; }
+                if (k !== vieja && k !== f) { aprendidas[k] = { tipo: m.txt, a: regla.a || '', b: regla.b || '', donde: regla.donde || '', cuando: regla.cuando || hoy() }; }
               });
             });
           }
@@ -2504,14 +2510,14 @@
           delete datos.comparacion;
           var comp = comparar(datos, odooFilas, nombreOdoo);
           datos.comparacion = comp;
-          aplicarDatos(datos, 'Equivalencia aplicada. Se recalculó la comparación.');
+          aplicarDatos(datos, 'Equivalencia aplicada. Se recalculo la comparacion.');
           return;
         }
         // Aplicar la regla a TODAS las filas/comparaciones iguales, no solo la actual.
         reaplicarAprendidas();
         guardarAprendidas();
         refrescar();
-        if (!$('aprendidas').hidden) { renderAprendidas(); }
+        if (!aprendidas.hidden) { renderAprendidas(); }
       });
     });
   }
