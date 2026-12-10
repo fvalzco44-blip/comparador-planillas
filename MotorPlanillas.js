@@ -1361,6 +1361,33 @@
     if (/\bPAN\b/.test(n)) { return 'PAN'; }
     return '';
   }
+  function categoriaProducto(v) {
+    var n = norm(v);
+    if (!n) { return ''; }
+    // Platos/preparaciones: no forzar categor?a por ingrediente suelto.
+    var preparado = /\b(SANDWICH|SANDWIC|MILANESA|TARTA|EMPANADA|VIANDA|PIZZA|GUISO|TORTILLA|OMELET|BUDIN|HAMBURGUESA|CROQUETA|ALBONDIGA|ESTOFADO|SOPA|PURE|ARROZ\s+CON|FIDEO\s+CON)\b/.test(n) || esViandaGenerica(v);
+    if (/\b(MANZANA|NARANJA|MANDARINA|BANANA|PERA|FRUTILLA|DURAZNO|CIRUELA|KIWI|UVA|MELON|SANDIA|FRUTA)\b/.test(n)) { return 'FRUTA'; }
+    if (/\b(LECHUGA|ZANAHORIA|ZAPALLO|ACELGA|REMOLACHA|ESPINACA|BROCOLI|COLIFLOR|CHOCLO|REPOLLO|PEPINO|TOMATE)\b/.test(n) && !preparado) { return 'VERDURA'; }
+    if (/\b(TOMATE|ENSALADA)\b/.test(n) && !preparado) { return 'VERDURA'; }
+    if (/\bSAL\s+FINA|\bSAL\s+GRUESA|\bSAL\b/.test(n) && !preparado && !/\b(SALSA|ENSALADA)\b/.test(n)) { return 'SAL'; }
+    if (/\bACEITE\b/.test(n) && !preparado) { return 'ACEITE'; }
+    if (/\bAZUCAR\b/.test(n) && !preparado) { return 'AZUCAR'; }
+    if (/\b(LECHE|YOGUR|YOGHURT|QUESO|RICOTA|MANTECA|CREMA)\b/.test(n) && !preparado) { return 'LACTEO'; }
+    if (/\b(HUEVO|HUEVOS)\b/.test(n) && !preparado) { return 'HUEVO'; }
+    if (/\b(PAN|FIGAZA)\b/.test(n) && !preparado) { return 'PAN'; }
+    if (/\b(POLLO|CARNE|CERDO|PESCADO|ATUN)\b/.test(n) && !preparado) { return 'CARNE'; }
+    if (/\b(FIDEO|ARROZ|POLENTA|LENTEJA|POROTO|GARBANZO|HARINA)\b/.test(n) && !preparado) { return 'SECO'; }
+    if (/\b(AGUA|JUGO|BEBIDA)\b/.test(n) && !preparado) { return 'BEBIDA'; }
+    return '';
+  }
+  function categoriasCompatibles(a, b) {
+    if (!a || !b) { return true; }
+    if (a === b) { return true; }
+    var pares = {
+      'FRUTA|VERDURA': true, 'VERDURA|FRUTA': true
+    };
+    return !!pares[a + '|' + b];
+  }
   function productosEquivalentes(a, b) {
     if (esEquivalente('prod', a, b)) { return true; }
     var famA = familiaProducto(a), famB = familiaProducto(b);
@@ -1515,6 +1542,7 @@
       var f = izq[i];
       var sim = puntosProducto(o.producto, f.producto);
       var famO = familiaProducto(o.producto), famF = familiaProducto(f.producto);
+      var catO = categoriaProducto(o.producto), catF = categoriaProducto(f.producto);
       var eqManual = esEquivalente('prod', f.producto, o.producto);
       var mEqPre = menuEquivalente(f.menu, o.menu);
       var viandaGenO = esViandaGenerica(o.producto), viandaGenF = esViandaGenerica(f.producto);
@@ -1523,6 +1551,9 @@
         ['SANDWICH','MILANESA','TARTA','EMPANADA','VIANDA'].indexOf(famOtroVianda) >= 0
       );
       var simOk = sim >= 0.45 || (famO && famO === famF) || eqManual || viandaCompat;
+
+      // Nunca emparejar categor?as incompatibles (ej. fruta vs sal).
+      if (!eqManual && !categoriasCompatibles(catO, catF)) { return null; }
       // En los menús maternales equivalentes el menú es igual, pero eso no debe
       // hacer que cualquier producto se empareje con cualquier otro. Sólo afines.
       // Si hay un cruce manual por cupo para este par, respetarlo aunque el cupo difiera.
