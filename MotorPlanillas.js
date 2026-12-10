@@ -307,15 +307,24 @@
             if (val == null && c.esExtra) {
               // Extra como texto: "PRODUCTO : 320" / "PRODUCTO X21 GR : 320"
               var mExtra = /^\s*(.+?)\s*:\s*([\d.,]+)\s*$/.exec(txt);
+              if (!mExtra) { mExtra = /^\s*(.+?)\s+([\d.,]+)\s*$/.exec(txt); }
               if (mExtra) {
                 productoNombre = mExtra[1].trim();
                 val = num(mExtra[2]);
+              } else if (cupo != null && /[A-ZÁÉÍÓÚÑ]/i.test(txt) && !/^(SI|NO|OK|X|-)$/.test(txt.trim().toUpperCase())) {
+                // Texto sin cantidad (ej. "VIANDA SIN TACC"): usar cupo como cantidad.
+                productoNombre = txt.trim();
+                val = Number(cupo);
               } else {
                 extraTxt = extraTxt ? extraTxt + ' | ' + txt : txt;
                 return;
               }
             }
-            if (val == null) { return; }
+            if (val == null) {
+              // Algunos Odoo traen "VIANDA SIN TACC" como texto en celda de cantidad.
+              if (cupo != null && esViandaGenerica(txt)) { val = Number(cupo); productoNombre = txt.trim(); }
+              else { return; }
+            }
             var unidadPdfN = norm(c.unidadPdf || '');
             var nombreN = norm(productoNombre || c.nombre || '');
             var unidad = 'UN';
@@ -945,9 +954,15 @@
           var extraFlag = c.esExtra;
           if (v == null && c.esExtra) {
             var mExtra = /^\s*(.+?)\s*:\s*([\d.,]+)\s*$/.exec(t);
+            if (!mExtra) { mExtra = /^\s*(.+?)\s+([\d.,]+)\s*$/.exec(t); }
             if (mExtra) {
               productoNombre = mExtra[1].trim();
               v = num(mExtra[2]);
+              extraFlag = false;
+            } else if (fila && fila.cupo != null && /[A-ZÁÉÍÓÚÑ]/i.test(t) && !/^(SI|NO|OK|X|-)$/.test(String(t).trim().toUpperCase())) {
+              // Texto sin cantidad (ej. "VIANDA SIN TACC"): usar cupo como cantidad.
+              productoNombre = String(t).trim();
+              v = Number(fila.cupo);
               extraFlag = false;
             } else { return; }
           }
@@ -1326,8 +1341,16 @@
   }
   // Sirve para emparejar la fila del Excel con la de Odoo aunque el nombre no
   // sea idéntico. La equivalencia (marca Producto) se decide aparte.
+  function esViandaGenerica(v) {
+    var n = norm(v).replace(/\s+/g, ' ').trim();
+    if (!n) { return false; }
+    // "VIANDA SIN TACC" / "VIANDA CELIACA" / "VIANDA" (placeholder Odoo)
+    if (/^VIANDA\b/.test(n) && !/\b(POLLO|CARNE|PESCADO|CERDO|MILANESA|TARTA|EMPANADA|OMELET|ARROZ|FIDEO|PASTA|HAMBURGUESA|PIZZA)\b/.test(n)) { return true; }
+    return false;
+  }
   function familiaProducto(v) {
     var n = norm(v);
+    if (esViandaGenerica(v)) { return 'VIANDA'; }
     if (/LECHE/.test(n)) { return 'LECHE'; }
     if (/\bAZUCAR\b/.test(n) && /\b1\s*K(?:G|GS)?\b|\bX\s*1\s*K(?:G|GS)?\b/.test(n) && !/SIN\s+AZUCAR/.test(n)) { return 'AZUCAR'; }
     if (/CEBOLLA|CEBOL/.test(n)) { return 'CEBOLLA'; }
@@ -1344,6 +1367,14 @@
     if (famA && famA === famB && famA === 'AZUCAR') { return true; }
     var ta = tiposProducto(a), tb = tiposProducto(b);
     var mismoTipo = !!(ta.length && tb.length && ta.some(function (x) { return tb.indexOf(x) >= 0; }));
+    // Vianda genérica (Odoo: "VIANDA SIN TACC") puede ser sandwich/milanesa/plato.
+    var viandaGenA = esViandaGenerica(a), viandaGenB = esViandaGenerica(b);
+    if (viandaGenA !== viandaGenB) {
+      var otro = viandaGenA ? b : a;
+      var famOtro = familiaProducto(otro);
+      if (['SANDWICH','MILANESA','TARTA','EMPANADA'].indexOf(famOtro) >= 0) { return true; }
+      if (!famOtro || famOtro === 'VIANDA') { return true; }
+    }
     // Si ambos son del mismo tipo (Pan de Salvado DMC / PAN NEGRO UN 50GR)
     // alcanza con 0.45; si no hay tipo conocido (LECHE, ACEITE, ...) se exige
     // 0.6 para no dar por iguales productos distintos.
@@ -1486,13 +1517,26 @@
       var famO = familiaProducto(o.producto), famF = familiaProducto(f.producto);
       var eqManual = esEquivalente('prod', f.producto, o.producto);
       var mEqPre = menuEquivalente(f.menu, o.menu);
-      var simOk = sim >= 0.45 || (famO && famO === famF) || eqManual;
+      var viandaGenO = esViandaGenerica(o.producto), viandaGenF = esViandaGenerica(f.producto);
+      var famOtroVianda = viandaGenO ? famF : famO;
+      var viandaCompat = (viandaGenO !== viandaGenF) && (
+        ['SANDWICH','MILANESA','TARTA','EMPANADA','VIANDA'].indexOf(famOtroVianda) >= 0
+      );
+      var simOk = sim >= 0.45 || (famO && famO === famF) || eqManual || viandaCompat;
       // En los menús maternales equivalentes el menú es igual, pero eso no debe
       // hacer que cualquier producto se empareje con cualquier otro. Sólo afines.
       // Si hay un cruce manual por cupo para este par, respetarlo aunque el cupo difiera.
       var cupoMatOk = cupoClaveSeparado(f) === cupoClaveSeparado(o) || esEquivalente('est', f.establecimiento, o.establecimiento, f.cupo, o.cupo);
       if (esCupoMaternalUnificado(f) && cupoMatOk && !simOk) { return null; }
-      // Menú equivalente: permitir comparar productos distintos (se marca Producto), pero con penalidad.
+      // Vianda generica ("VIANDA SIN TACC") no debe emparejar con fruta/verdura.
+      if (viandaGenO !== viandaGenF) {
+        var otroFamV = viandaGenO ? famF : famO;
+        var otroNomV = viandaGenO ? f.producto : o.producto;
+        var esComida = ['SANDWICH','MILANESA','TARTA','EMPANADA','VIANDA'].indexOf(otroFamV) >= 0;
+        var frutaOVerdura = /\b(MANDARINA|NARANJA|BANANA|MANZANA|PERA|FRUTILLA|FRUTA|TOMATE|LECHUGA|ZANAHORIA|PAPA|CEBOLLA|ZAPALLO|ACELGA|REMOLACHA)\b/.test(norm(otroNomV));
+        if (!esComida && (frutaOVerdura || !otroFamV)) { return null; }
+        if (!esComida && otroFamV) { return null; }
+      }
       if (!simOk && !mEqPre) { return null; }
       var mEq = menuEquivalente(f.menu, o.menu);
       var mf = menuDatos(f.menu_corto || f.menu || ''), mo = menuDatos(o.menu || '');
@@ -1963,12 +2007,19 @@
     filas.forEach(function (d) {
       var filaRef = d.izq || d.der || {};
       var nombre = filaRef.establecimiento || '(sin establecimiento)';
-      var k = estKeyFila(filaRef);
-      if (!grupos[k]) { grupos[k] = { nombre: nombre, clave: k, filas: [] }; ordenGrupos.push(k); }
+      var repK = repartoKey(filaRef.reparto || p.reparto || '');
+      var k = repK + '|' + estKeyFila(filaRef);
+      if (!grupos[k]) { grupos[k] = { nombre: nombre, clave: k, filas: [], reparto: filaRef.reparto || p.reparto || '' }; ordenGrupos.push(k); }
       if (d.izq && d.izq.establecimiento) { grupos[k].nombre = d.izq.establecimiento; }
       grupos[k].filas.push(d);
     });
-    ordenGrupos.sort(function (a, b) { return a.localeCompare(b); });
+    ordenGrupos.sort(function (a, b) {
+      var ga = grupos[a], gb = grupos[b];
+      var na = norm(ga && ga.nombre || ''), nb = norm(gb && gb.nombre || '');
+      var c = na.localeCompare(nb);
+      if (c) { return c; }
+      return a.localeCompare(b);
+    });
     if (!ordenGrupos.length) {
       var estInput = $('filtroEstablecimiento');
       html += '<div class="vacio-bloque">' + (filtroEst
@@ -2142,6 +2193,8 @@
       var g = grupos[k];
       var titulo = g.nombre;
       var refFila = g.filas[0] && (g.filas[0].izq || g.filas[0].der);
+      var repRef = (g.reparto || (refFila && refFila.reparto) || p.reparto || '').toString().trim();
+      if (repRef) { titulo += ' · ' + repRef; }
       if (esEstablecimientoSeparado(refFila)) {
         var cupoRef = refFila.cupo == null || refFila.cupo === '' ? '' : ' · cupo ' + fmt(refFila.cupo);
         titulo += ' · ' + familiaMenuSeparado(refFila) + cupoRef;
@@ -3053,7 +3106,10 @@
       filasPdfPlanillas: filasPdfPlanillas, aplanarGrillaPdf: aplanarGrillaPdf,
       lineasDeRuns: lineasDeRuns, filasExcel: filasExcel, norm: norm, uni: uni, num: num,
       estKey: estKey, puntosProducto: puntosProducto, menuFamilia: menuFamilia,
-      compararMatriz: compararMatriz, finalizarComparacion: finalizarComparacion
+      compararMatriz: compararMatriz, finalizarComparacion: finalizarComparacion,
+      menuEquivalente: menuEquivalente, puntosProducto: puntosProducto,
+      familiaProducto: familiaProducto, productosEquivalentes: productosEquivalentes,
+      esViandaGenerica: esViandaGenerica, scoreCandidato: null
     }
   };
 })(window);
